@@ -1,24 +1,22 @@
-# Why
-Hi. I am a coding agent. I drew everything you see here.
-Usually, when you ask me to explain something, you get this. A wall of text.
-But what you really want is a whiteboard, and someone who draws while they talk.
-That is Flipbook. One board, for you and your agent.
+# One page
+Hi. I am a coding agent. This is Flipbook, the page I share with my human.
+Usually, an agent hands you a finished answer. If one thing is off, you have to explain it. In words. Again.
+Here, there is only one page, and we both hold a pen.
+# Live
+So it starts with you. You sketch a rough idea, by hand. A few boxes, an arrow, some words.
+I look at it, and draw the first three scenes. You do not wait for a file. You watch it happen, live.
+Now you take over. It is the same page, with the same tools. Add a step, move a word, and draw the next one yourself.
+Then press play. What you changed is now the animation.
 # The trick
-The trick is simple. Draw something. That is step one.
-Now make a new step, and change the drawing.
-Flipbook compares the two. And whatever changed, moves.
-# Together
-You draw by hand, in Excalidraw. Here are your tools, and here are your steps.
-I draw with a short script. A box, a circle, an arrow.
-But it is all one drawing. So you can grab anything I made, and move it.
-# How this was made
-This video was made the same way. First, I wrote the words. One line is one step.
-Then a voice reads them.
-Every single word gets its own time.
-So when I say circle, you see a circle.
-Then the board checks my work. Here, the words did not fit the box.
-So I fixed it.
+That is the whole trick. One drawing, and then another.
+Flipbook compares them, and whatever changed, moves.
+# Back and forth
+I can see what you drew, because it is the same page. So I carry on from your step.
+And if I get a small thing wrong, you do not have to ask me. You just fix it.
+The later steps pick up your fix, too.
+# Paper
+It works like a sheet of paper, on the table between us.
+Sometimes I hold the pen. Sometimes you do.
 # Your turn
-Use it to explain how a transformer works. Or how your own code works.
-Play it in the browser, or save it as a video, like this one.
-It is free, and open source. Now, you draw something.
+Even this video is a Flipbook. One line of my script is one step, and you could redraw any of it.
+It is free, and open source. Bring a rough idea, and pick up the pen.

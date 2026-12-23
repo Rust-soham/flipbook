@@ -247,6 +247,7 @@ export const makeVideo = async ({
       plan = schedule(r.prev, r.step);
       await prepare(needs(plan), files);
       planned = m.i;
+      if (r.cut) born.clear(); // another canvas may use the same ids
       rest = hand;
     }
     const moving = r.step.elements.some(

@@ -1,10 +1,20 @@
 # Flipbook
 
-A live Excalidraw board that you and a coding agent edit together. Animation is the difference between two drawings.
+One page that you and your coding agent both draw on, live. It is a real [Excalidraw](https://excalidraw.com) board where the difference between two drawings becomes an animation.
 
-[![Two drawings, and the ball that moves from one to the other](docs/demo.gif)](https://github.com/Rust-soham/excalidraw-flipbook/blob/main/docs/demo.mp4)
+[![A person adds a step to the agent's drawing, drags a word, draws the next one, and plays it](docs/demo.gif)](https://github.com/Rust-soham/excalidraw-flipbook/blob/main/docs/demo.mp4)
 
-**[Watch the demo](https://github.com/Rust-soham/excalidraw-flipbook/blob/main/docs/demo.mp4)** (85 seconds, with sound). An agent explains why Flipbook exists and how it made that video, with Flipbook. Its script and drawings are in [`examples/what-is-flipbook`](examples/what-is-flipbook).
+**[Watch the demo](https://github.com/Rust-soham/excalidraw-flipbook/blob/main/docs/demo.mp4)** (90 seconds, captions, no sound)
+
+Like a sheet of paper on the table, anyone can pick up the pen:
+
+1. **You start with a rough idea.** Sketch it, or just tell your agent.
+2. **The agent draws the first scenes** while you watch, on the board you have open.
+3. **You take over.** Add a step, move something, draw the next part yourself. Press play, and what you changed is the animation.
+4. **The agent carries on from your step**, because it sees the same page.
+5. **Something small is wrong? Fix it yourself.** No prompt needed. Later steps that still show the old version pick up your fix.
+
+There is no separate editor for people and no export to send back and forth. Everything an agent draws is an ordinary shape that you can grab, and you can undo what an agent did in one click.
 
 You need [Node.js](https://nodejs.org) 22.18 or newer.
 
