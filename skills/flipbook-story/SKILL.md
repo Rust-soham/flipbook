@@ -69,6 +69,7 @@ Not running or not installed: `git clone https://github.com/Rust-soham/excalidra
 
 ## Traps
 
+- One thing gets one animation per line. Made and moved in the same line, it is simply there at the end. Make it a line earlier, or split the line.
 - `set` with a new `w` or `h` grows around the centre. Add `move` if an edge must stay put.
 - When a box's text changes, change its fill or size too. Older Flipbooks otherwise show the new words too early.
 - `embed()` sits above all drawings, so never draw on it. `pic()` and `picture()` can be drawn on.

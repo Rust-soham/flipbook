@@ -2,7 +2,12 @@
 let line = -1;
 const bare = (s) => s.toLowerCase().replace(/[^a-z0-9$]/g, "");
 /** Start the step for the next line of script.txt. Its drawings are squeezed to end before the line after it. */
-const beat = () => { line++; if (!LINES[line]) throw new Error("There are more beat() calls than lines in script.txt"); step(LINES[line].say, { within: LINES[line].room }); };
+const beat = () => { line++; if (!LINES[line]) throw new Error("There are more beat() calls than lines in script.txt"); step(LINES[line].say, { within: LINES[line].room }); old = new Set(items().flatMap((i) => i.ids)); went = new Set(); };
+/** One thing gets one animation per line, so warn when a second one would be lost. */
+let old = new Set(), went = new Set();
+const lost = (it, what) => console.log(`CHECK line ${line + 1}: "${it.id}" ${what}`);
+const move = (it, ...o) => { if (it.ids?.some((id) => !old.has(id))) lost(it, "is made and moved in the same line, so nobody sees it move. Make it a line earlier."); else if (went.has(it.id)) lost(it, "moves twice in one line; only the last place is shown. Split the line."); went.add(it.id); return globalThis.move(it, ...o); };
+const set = (it, ...o) => { if (it.ids?.some((id) => !old.has(id))) lost(it, "is made and changed in the same line, so nobody sees it change. Make it a line earlier."); return globalThis.set(it, ...o); };
 /** What follows is drawn when this word of the line is said. off: seconds earlier (-) or later; nth: which time it is said. */
 const on = (word, off = 0, nth = 1) => {
   const hits = LINES[line].words.filter((x) => bare(x.w) === bare(word));
@@ -23,4 +28,4 @@ const swoop = (a, b, bend = 40, o = {}) => {
   ink([a, m, b], o); ink([tip(0.55), b, tip(-0.55)], { straight: true, ...o, seconds: 0.18 });
 };
 /** Empty the slide, except for these ids. */
-const clear = (...ids) => remove(...items().filter((i) => !ids.includes(i.id)));
+const clear = (...ids) => { const keep = new Set(ids.flatMap((id) => get(id).ids)); remove(...items().filter((i) => !i.ids.some((id) => keep.has(id)))); };

@@ -1,0 +1,24 @@
+# Why
+Hi. I am a coding agent. I drew everything you see here.
+Usually, when you ask me to explain something, you get this. A wall of text.
+But what you really want is a whiteboard, and someone who draws while they talk.
+That is Flipbook. One board, for you and your agent.
+# The trick
+The trick is simple. Draw something. That is step one.
+Now make a new step, and change the drawing.
+Flipbook compares the two. And whatever changed, moves.
+# Together
+You draw by hand, in Excalidraw. Here are your tools, and here are your steps.
+I draw with a short script. A box, a circle, an arrow.
+But it is all one drawing. So you can grab anything I made, and move it.
+# How this was made
+This video was made the same way. First, I wrote the words. One line is one step.
+Then a voice reads them.
+Every single word gets its own time.
+So when I say circle, you see a circle.
+Then the board checks my work. Here, the words did not fit the box.
+So I fixed it.
+# Your turn
+Use it to explain how a transformer works. Or how your own code works.
+Play it in the browser, or save it as a video, like this one.
+It is free, and open source. Now, you draw something.

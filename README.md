@@ -2,7 +2,9 @@
 
 A live Excalidraw board that you and a coding agent edit together. Animation is the difference between two drawings.
 
-![A coin is borrowed, sold, bought back and returned, drawn step by step by a hand on screen](docs/demo.gif)
+[![Two drawings, and the ball that moves from one to the other](docs/demo.gif)](https://github.com/Rust-soham/excalidraw-flipbook/blob/main/docs/demo.mp4)
+
+**[Watch the demo](https://github.com/Rust-soham/excalidraw-flipbook/blob/main/docs/demo.mp4)** (85 seconds, with sound). An agent explains why Flipbook exists and how it made that video, with Flipbook. Its script and drawings are in [`examples/what-is-flipbook`](examples/what-is-flipbook).
 
 You need [Node.js](https://nodejs.org) 22.18 or newer.
 

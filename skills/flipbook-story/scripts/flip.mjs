@@ -37,6 +37,7 @@ const build = async (dir) => {
   if (take) await call("take", { key: scenes.length > 1 ? (folder ?? scenes[0]) : scenes[0], take: { file: voice, dur: Math.round(take.dur * 1000), marks: steps.map((s, i) => ({ step: s.id, at: Math.round(L[i].base * 1000) })) } });
   if (take && scenes.length > 1 && !folder) console.log("WARNING: put the canvases in one folder, or the voice only covers the first.");
   console.log(`${steps.length} steps on ${scenes.length} canvases${take ? `, voice ${Math.round(take.dur)} s` : ", no voice"}. Watch: ${scenes.length > 1 ? "Play folder" : "Play"}`);
+  for (const p of r.log ?? []) console.log(p);
   for (const p of r.problems) console.log("CHECK", p);
   steps.forEach((s, i) => s.dur / 1000 > L[i].room + 0.05 && console.log(`CHECK line ${i + 1} draws ${(s.dur / 1000 - L[i].room).toFixed(1)} s too long: ${L[i].say}`));
 };
