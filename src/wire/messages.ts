@@ -1,0 +1,39 @@
+// What the server and the open pages say to each other between requests.
+import type { Box, El, Files, Folder, Patch, Scene, Step, Take } from "../domain/model.ts";
+
+/** Sent from the server to every open page. */
+export type ServerEvent = { reply?: string } & (
+  | { type: "build"; build: string }
+  | { type: "steps"; folders: Folder[]; scenes: Scene[]; steps: Step[] }
+  | ({ type: "patch"; from?: string } & Patch)
+  | { type: "files"; files: Files }
+  | { type: "takes"; takes: Record<string, Take> }
+  | AgentEvent
+  | ShowEvent
+  | Question
+);
+export interface AgentEvent {
+  type: "agent";
+  id: string;
+  stepId: string;
+  note: string;
+  steps: string[];
+  touched: string[];
+}
+export interface ShowEvent {
+  type: "show";
+  stepId: string;
+  view: Box | null;
+  play: "step" | "canvas" | "folder" | null;
+}
+/** Things only a browser can do for an agent. */
+export type Question =
+  | { type: "sheet"; steps: string[] }
+  | { type: "look"; stepId: string; t: number }
+  | { type: "mermaid"; code: string; x: number; y: number };
+export interface Answer {
+  reply: string;
+  png?: string;
+  elements?: El[];
+  error?: string;
+}

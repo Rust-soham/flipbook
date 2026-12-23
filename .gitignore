@@ -1,0 +1,5 @@
+node_modules
+boards
+.vite
+# copied from the Excalidraw package by scripts/fonts.mjs
+public/fonts

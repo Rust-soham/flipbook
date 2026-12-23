@@ -1,0 +1,436 @@
+// This tab's side of the board: what is on the server, what is on the canvas, and keeping the two the same.
+// It lives outside React, because edits, answers from the server and drags all happen between renders.
+import type { AppState, BinaryFiles, Collaborator, SocketId } from "@excalidraw/excalidraw/types";
+import { mixView } from "../domain/anim.ts";
+import { decide } from "../domain/decide.ts";
+import { evolve } from "../domain/evolve.ts";
+import type { Command, Event } from "../domain/language.ts";
+import { stepsInFolder } from "../domain/queries.ts";
+import { random } from "../domain/shapes.ts";
+import type { Board, Box, El, Files, Point, View } from "../domain/model.ts";
+import type { AgentEvent, ServerEvent, ShowEvent } from "../wire/messages.ts";
+import { answer } from "./answer.ts";
+import { ME, post } from "./api.ts";
+import {
+  addFiles,
+  boundsOf,
+  boxesOf,
+  canvasEl,
+  copy,
+  fromExcalidraw,
+  key,
+  lookAt,
+  pause,
+  reuse,
+  show,
+  viewOf,
+  type Excali,
+} from "./drawing.ts";
+import { trust } from "./embed.tsx";
+import type { Show } from "./Player.tsx";
+
+/** An agent's new steps, played in place. */
+export type Watch = Show & { key: string };
+/** What the session tells the page. Each of these sets one piece of React state. */
+export interface Screen {
+  doc: (doc: Board) => void;
+  step: (id: string) => void;
+  view: (view: View) => void;
+  selection: (ids: string) => void;
+  /** The connection dropped, or came back. */
+  lost: (lost: boolean) => void;
+  /** An agent changed this step, or the person has now seen it. */
+  news: (stepId: string, isNew: boolean) => void;
+  agent: (event: AgentEvent) => void;
+  watch: (watch: Watch) => void;
+  play: (show: Show) => void;
+  error: (e: unknown) => void;
+}
+type Edits = Map<string, El>;
+
+/** An agent never takes over the screen of someone who drew something this recently. */
+const HANDS_OFF = 4000;
+/** Room for Excalidraw's own controls around the drawing. */
+const MARGIN = { x: 120, y: 156, top: 16 };
+
+export class Session {
+  doc: Board = { folders: [], scenes: [], steps: [], files: {} };
+  /** The step on the canvas. */
+  cur: string | null = null;
+  /** The page plays something full screen. */
+  playing = false;
+  /** Watch agents draw. */
+  follow = true;
+  private readonly screen: Screen;
+  private canvas: Excali | null = null;
+  private ready = false;
+  private build: string | null = null;
+  /** The version of every element on the canvas that the server knows about. */
+  private known = new Map<string, string>();
+  /** Edits not sent yet, by step. */
+  private readonly pending = new Map<string, Edits>();
+  private sending = false;
+  private sendTimer: number | undefined;
+  private lastEdit = 0;
+  private selection = "";
+  private readonly files = new Set<string>();
+  private cursorTimer: number | undefined;
+  private glideFrame = 0;
+
+  constructor(screen: Screen) {
+    this.screen = screen;
+  }
+  get api(): Excali {
+    if (!this.canvas) throw new Error("The canvas is not ready yet.");
+    return this.canvas;
+  }
+  stepOf(id: string | null) {
+    return this.doc.steps.find((s) => s.id === id);
+  }
+  get step() {
+    return this.stepOf(this.cur);
+  }
+
+  /* the board in this tab */
+  private update(doc: Board) {
+    this.doc = doc;
+    trust(doc.steps);
+    this.screen.doc(doc);
+  }
+  /** Show at once what a command will do, by the same rules the server follows. The caller sends it. */
+  expect(command: Command) {
+    this.happened(...decide(this.doc, command, random));
+  }
+  private happened(...events: Event[]) {
+    this.update(events.reduce(evolve, this.doc));
+  }
+  private patch(stepId: string, elements: El[]) {
+    this.happened({ type: "drawn", stepId, elements });
+  }
+
+  /* sending what the person drew */
+  private send = async () => {
+    if (this.sending) return;
+    this.sending = true;
+    try {
+      for (let next = this.pending.entries().next(); !next.done; next = this.pending.entries().next()) {
+        const [stepId, edits] = next.value;
+        this.pending.delete(stepId);
+        try {
+          await post("human", { client: ME, stepId, elements: [...edits.values()] });
+        } catch (e) {
+          // A TypeError means the server could not be reached: keep the edits and try again.
+          if (!(e instanceof TypeError)) {
+            this.screen.error(e);
+            continue;
+          }
+          const newer = this.pending.get(stepId) ?? [];
+          this.pending.set(stepId, new Map([...edits, ...newer]));
+          setTimeout(this.send, 1500);
+          return;
+        }
+      }
+    } finally {
+      this.sending = false;
+    }
+  };
+  /** Wait until everything drawn so far has been sent. */
+  async settle() {
+    clearTimeout(this.sendTimer);
+    do {
+      await this.send();
+      if (this.sending) await pause(30);
+    } while (this.sending);
+  }
+
+  /* what is on the canvas */
+  private freeSpace() {
+    const { clientWidth: W, clientHeight: H } = canvasEl();
+    return { W, H };
+  }
+  /** The view that shows a box in the space Excalidraw's own controls leave free. */
+  private viewFor(b: Box, most: number): View {
+    const { W, H } = this.freeSpace(),
+      fits = Math.min((W - MARGIN.x) / (b.width || 1), (H - MARGIN.y) / (b.height || 1)),
+      z = Math.min(most, Math.max(0.1, fits));
+    return {
+      z,
+      x: W / 2 / z - b.x - b.width / 2,
+      y: (H + MARGIN.top) / 2 / z - b.y - b.height / 2,
+    };
+  }
+  private fit(scene: string) {
+    const steps = this.doc.steps.filter((s) => s.scene === scene);
+    if (boundsOf(steps)) lookAt(this.api, this.viewFor(boxesOf(steps)[scene], 1.5));
+  }
+  /** Move the person's own view smoothly. */
+  private glide(box: Box) {
+    const { W, H } = this.freeSpace(),
+      from = viewOf(this.api.getAppState()),
+      to = this.viewFor(box, 2.5),
+      t0 = performance.now();
+    cancelAnimationFrame(this.glideFrame);
+    const tick = () => {
+      const t = Math.min(1, (performance.now() - t0) / 900);
+      lookAt(this.api, mixView(from, to, t, W, H));
+      if (t < 1) this.glideFrame = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  /** Put a step on the canvas. */
+  private load(id: string | null) {
+    const s = this.stepOf(id) ?? this.doc.steps[0];
+    if (!s) return;
+    const was = this.step?.scene;
+    this.cur = s.id;
+    this.screen.step(s.id);
+    sessionStorage.setItem("step", s.id);
+    this.known = new Map(s.elements.map((e) => [e.id, key(e)]));
+    show(this.api, copy(s.elements), {
+      selectedElementIds: {},
+      selectedGroupIds: {},
+      editingGroupId: null,
+    });
+    if (was && was !== s.scene) this.fit(s.scene);
+    this.api.history.clear();
+    this.screen.news(s.id, false);
+    this.tellPresence([]);
+  }
+  async open(id: string) {
+    await this.settle();
+    this.load(id);
+  }
+  /** Open a step the server has just made, as soon as it gets here. */
+  async arrive(id: string) {
+    for (let i = 0; i < 80 && !this.stepOf(id); i++) await pause(25);
+    this.load(id);
+  }
+  /** Where a point of the page is in the drawing. Without one, the middle of the screen. */
+  spotAt(p?: Point): Point {
+    const { W, H } = this.freeSpace(),
+      v = viewOf(this.api.getAppState()),
+      [x, y] = p ?? [W / 2, H / 2];
+    return [x / v.z - v.x, y / v.z - v.y];
+  }
+  private tellPresence(selection: string[]) {
+    if (this.cur) post("presence", { stepId: this.cur, selection }).catch(() => {});
+  }
+
+  /** Excalidraw calls this after every change on the canvas, also for our own. */
+  changed = (state: AppState, files: BinaryFiles) => {
+    if (!this.ready || !this.cur) return;
+    this.screen.view(viewOf(state));
+    this.keepEdits(this.cur);
+    this.keepFiles(files);
+    const selection = Object.keys(state.selectedElementIds)
+      .filter((id) => state.selectedElementIds[id])
+      .join();
+    if (selection === this.selection) return;
+    this.selection = selection;
+    this.screen.selection(selection);
+    this.tellPresence(selection ? selection.split(",") : []);
+  };
+  private keepEdits(stepId: string) {
+    const edits: El[] = [];
+    for (const e of fromExcalidraw(this.api.getSceneElementsIncludingDeleted())) {
+      if (this.known.get(e.id) === key(e)) continue;
+      this.known.set(e.id, key(e));
+      // Something drawn and thrown away before it was ever saved is nobody's business.
+      if (e.isDeleted && !this.step?.elements.some((x) => x.id === e.id)) continue;
+      edits.push(structuredClone(e));
+    }
+    if (!edits.length) return;
+    this.lastEdit = Date.now();
+    this.patch(stepId, edits);
+    this.pending.set(
+      stepId,
+      new Map([...(this.pending.get(stepId) ?? []), ...edits.map((e) => [e.id, e] as const)]),
+    );
+    clearTimeout(this.sendTimer);
+    this.sendTimer = window.setTimeout(this.send, 40);
+  }
+  private keepFiles(files: BinaryFiles) {
+    const fresh = Object.values(files).filter((f) => !this.files.has(f.id));
+    if (!fresh.length) return;
+    for (const f of fresh) this.files.add(f.id);
+    post("files", { files: Object.fromEntries(fresh.map((f) => [f.id, { ...f }])) }).catch(this.screen.error);
+  }
+
+  /* what others do */
+  /** Bring edits by others onto the canvas, except where the person is working right now. */
+  private merge(els: El[]) {
+    const state = this.api.getAppState(),
+      busy = new Set([
+        state.editingTextElement?.id,
+        state.newElement?.id,
+        state.resizingElement?.id,
+        ...(state.selectedElementsAreBeingDragged ? Object.keys(state.selectedElementIds) : []),
+      ]);
+    const mine = this.cur ? this.pending.get(this.cur) : undefined,
+      all = new Map(fromExcalidraw(this.api.getSceneElementsIncludingDeleted()).map((e) => [e.id, e]));
+    let changed = false;
+    for (const e of els) {
+      const here = all.get(e.id);
+      if (busy.has(e.id) || mine?.has(e.id) || (here && here.version >= e.version)) continue;
+      all.set(e.id, { ...e });
+      this.known.set(e.id, key(e));
+      changed = true;
+    }
+    if (changed) show(this.api, [...all.values()]);
+  }
+  private onPatch(stepId: string, elements: El[], from?: string) {
+    const mine = this.pending.get(stepId),
+      had = new Map(this.stepOf(stepId)?.elements.map((e) => [e.id, e.version]));
+    const news = elements.filter(
+      (e) => !(from === ME && mine?.has(e.id)) && (had.get(e.id) ?? 0) <= e.version,
+    );
+    this.patch(stepId, news);
+    if (stepId === this.cur) this.merge(elements);
+  }
+  private onSteps({ folders, scenes, steps }: Pick<Board, "folders" | "scenes" | "steps">) {
+    const was = this.doc.steps.findIndex((s) => s.id === this.cur),
+      scene = this.doc.steps[was]?.scene;
+    this.update({
+      ...this.doc,
+      folders,
+      scenes,
+      steps: reuse(this.doc.steps, steps).map((s) => {
+        const mine = this.pending.get(s.id);
+        if (!mine) return s;
+        return { ...s, elements: [...s.elements.filter((e) => !mine.has(e.id)), ...mine.values()] };
+      }),
+    });
+    const s = steps.find((x) => x.id === this.cur);
+    if (s) return this.merge(s.elements);
+    // The step on screen is gone: open its neighbour, in the same canvas if there is one.
+    const near = steps[Math.min(Math.max(0, was - 1), steps.length - 1)];
+    this.load((near.scene === scene ? near : (steps.find((x) => x.scene === scene) ?? near)).id);
+  }
+  private onFiles(files: Files) {
+    for (const id of Object.keys(files)) this.files.add(id);
+    addFiles(this.api, files);
+    this.happened({ type: "files-added", files });
+  }
+  private async onAgent(m: AgentEvent) {
+    this.screen.agent(m);
+    if (this.follow && m.steps.length) {
+      if (!(await this.watchAgent(m))) this.screen.news(m.stepId, true);
+    } else if (m.stepId === this.cur) this.agentCursor(m.touched);
+    else this.screen.news(m.stepId, true);
+  }
+  /** Play an agent's new steps right here, then leave the last one open for editing. */
+  private async watchAgent(m: AgentEvent) {
+    const state = this.api.getAppState(),
+      working = state.editingTextElement || state.newElement || state.selectedElementsAreBeingDragged;
+    if (working || this.playing || Date.now() - this.lastEdit < HANDS_OFF) return false;
+    const scene = this.stepOf(m.steps[0])?.scene;
+    if (!scene) return false;
+    const list = this.doc.steps.filter((s) => s.scene === scene),
+      last = list.findLast((s) => m.steps.includes(s.id));
+    await this.open(last?.id ?? m.steps[0]);
+    this.screen.watch({
+      key: m.id,
+      list,
+      start: list.findIndex((s) => s.id === m.steps[0]),
+      auto: true,
+    });
+    return true;
+  }
+  private async onShow(m: ShowEvent) {
+    const s = this.stepOf(m.stepId);
+    if (this.playing || !s) return;
+    await this.settle();
+    if (s.id !== this.cur) this.load(s.id);
+    const { steps, scenes } = this.doc,
+      mates = steps.filter((x) => x.scene === s.scene),
+      folder = scenes.find((x) => x.id === s.scene)?.folder;
+    if (m.play === "folder" && folder)
+      this.screen.play({ list: stepsInFolder(this.doc, folder), start: 0, auto: true });
+    else if (m.play) {
+      const only = m.play === "step",
+        at = mates.indexOf(s);
+      this.screen.watch({
+        key: crypto.randomUUID(),
+        list: only ? mates.slice(0, at + 1) : mates,
+        start: only ? at : 0,
+        auto: true,
+      });
+    } else {
+      const box = m.view ?? boxesOf(mates)[s.scene];
+      setTimeout(() => this.glide(box), 80);
+    }
+  }
+  /** Show for a moment what an agent just touched. */
+  private agentCursor(ids: string[]) {
+    const touched = this.step?.elements.filter((e) => ids.includes(e.id)) ?? [],
+      e = touched.find((x) => !x.containerId) ?? touched[0];
+    if (!e) return;
+    const agent: Collaborator = {
+      username: "Agent",
+      color: { background: "#ff9f5a", stroke: "#ff9f5a" },
+      pointer: { x: e.x + e.width / 2, y: e.y + e.height, tool: "pointer" },
+      selectedElementIds: Object.fromEntries(ids.map((id) => [id, true])),
+    };
+    this.api.updateScene({ collaborators: new Map([["agent" as SocketId, agent]]) });
+    clearTimeout(this.cursorTimer);
+    this.cursorTimer = window.setTimeout(() => this.api.updateScene({ collaborators: new Map() }), 5000);
+  }
+
+  /* the connection */
+  /** Starts following the server. Returns what stops it again. */
+  connect(api: Excali) {
+    this.canvas = api;
+    let closed = false,
+      first = true;
+    const pull = async () => {
+      await document.fonts.ready;
+      const board = (await (await fetch("/api/board")).json()) as Board;
+      if (closed) return;
+      this.update(board);
+      for (const id of Object.keys(board.files)) this.files.add(id);
+      addFiles(api, board.files);
+      this.load(this.cur ?? sessionStorage.getItem("step"));
+      // Once the bars around the canvas are laid out.
+      if (first) setTimeout(() => this.step && this.fit(this.step.scene), 60);
+      first = false;
+      this.ready = true;
+    };
+    const events = new EventSource("/api/events?v=2");
+    events.onopen = () => {
+      this.screen.lost(false);
+      this.settle().then(pull).catch(this.screen.error);
+    };
+    events.onerror = () => this.screen.lost(true);
+    events.onmessage = (e: MessageEvent<string>) => {
+      const m = JSON.parse(e.data) as ServerEvent;
+      Promise.resolve(this.receive(m)).catch(this.screen.error);
+    };
+    return () => {
+      closed = true;
+      events.close();
+    };
+  }
+  private async receive(m: ServerEvent) {
+    if (m.type === "build") {
+      const old = this.build;
+      this.build = m.build;
+      if (old && old !== m.build) {
+        await this.settle();
+        location.reload();
+      }
+      return;
+    }
+    // Questions can be answered from the start; news only makes sense once the board is here.
+    if (m.type === "sheet" || m.type === "look" || m.type === "mermaid") {
+      if (m.reply) await answer(m, m.reply, this.doc);
+      return;
+    }
+    if (!this.ready) return;
+    if (m.type === "patch") this.onPatch(m.stepId, m.elements, m.from);
+    else if (m.type === "steps") this.onSteps(m);
+    else if (m.type === "files") this.onFiles(m.files);
+    else if (m.type === "takes") this.update({ ...this.doc, takes: m.takes });
+    else if (m.type === "show") await this.onShow(m);
+    else await this.onAgent(m);
+  }
+}
