@@ -1,5 +1,8 @@
-// The drawing language agents write scripts in. It works on a copy of the board and returns a list of changes.
-// Everything drawn is an "item" with a box (x, y, w, h). Layouts take items and return an item, so they nest.
+/**
+ * The drawing language agents write scripts in. It works on a copy of the board and returns a list of changes.
+ * Everything drawn is an "item" with a box (x, y, w, h). Layouts take items and return an item, so they nest.
+ * @module
+ */
 import { same } from "../domain/anim.ts";
 import { draft } from "../domain/decide.ts";
 import { placeStamp, type Stamp } from "../domain/stamp.ts";

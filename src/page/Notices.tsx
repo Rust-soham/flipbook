@@ -1,7 +1,12 @@
+/**
+ * Messages in the corner: what went wrong, how a video is coming along, what an agent did.
+ * @module
+ */
 import type { ReactNode } from "react";
 import type { AgentEvent } from "../wire/messages.ts";
 import type { VideoState } from "./useVideoExport.ts";
 
+/** A message in the corner. */
 export function Toast({ children, plain }: { children: ReactNode; plain?: boolean }) {
   return (
     <div className={`toast${plain ? " plain" : ""}`} role="status">
@@ -9,6 +14,7 @@ export function Toast({ children, plain }: { children: ReactNode; plain?: boolea
     </div>
   );
 }
+/** How the video export is going. */
 export function VideoToast({ video, onClose }: { video: VideoState; onClose: () => void }) {
   return (
     <Toast plain>

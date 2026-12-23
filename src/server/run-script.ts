@@ -1,4 +1,7 @@
-// Runs an agent's script in a process of its own (sandbox.ts). Node's permission model leaves it nothing but its own source.
+/**
+ * Runs an agent's script in a process of its own (sandbox.ts). Node's permission model leaves it nothing but its own source.
+ * @module
+ */
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { messageOf, Problem } from "../domain/problem.ts";
@@ -53,6 +56,15 @@ const sandbox = (input: string) =>
     child.stdin.end(input);
   });
 
+/**
+ * Run a script against a copy of the board. It cannot fetch anything, so when it asks for library drawings
+ * or pictures,
+ * those are found here and the script runs again from the start.
+ *
+ * @param media The folder where pictures are kept.
+ * @returns What the script wants to change. Nothing has been changed yet.
+ * @throws Problem with the script's own error and the line it is on.
+ */
 export const runScript = async (doc: Board, code: string, library: Library, media: string) => {
   const { folders, scenes, steps } = doc,
     stamps: Record<string, Stamp> = {},

@@ -1,5 +1,8 @@
-// Every request the page and the agent tools can make, as path -> [what goes in, what comes out].
-// The page, the server and the MCP tools all use this list, so none of them can drift from the others.
+/**
+ * Every request the page and the agent tools can make, as path -> [what goes in, what comes out].
+ * The page, the server and the MCP tools all use this list, so none of them can drift from the others.
+ * @module
+ */
 import type { SceneOptions, StepOptions } from "../domain/language.ts";
 import type { brief } from "../domain/shapes.ts";
 import type {
@@ -24,9 +27,11 @@ type Brief = ReturnType<typeof brief>;
 type Aim = { focus?: string[]; camera?: Box | null };
 type StepLook = Pick<StepOptions, "dur" | "order" | "bends" | "timing"> & Aim;
 type Noted = { note?: string };
+/** What an agent hears after a script. */
 export interface RunResult {
   ms: number;
   steps: { id: string; canvas: string | undefined; n: number }[];
+  /** What check() found in the steps it touched. */
   problems: string[];
   log?: string[];
   png?: string;
@@ -34,6 +39,7 @@ export interface RunResult {
   look?: string;
 }
 
+/** Every POST request: path -> [input, output]. */
 export interface Api {
   /* the page */
   human: [{ client: string; stepId: string; elements: El[] }, Ok];
@@ -85,8 +91,11 @@ export interface Api {
   ];
   "agent/look": [{ canvas?: string; stepId?: string; t?: number }, { png: string }];
 }
+/** A path in the list. */
 export type Path = keyof Api;
+/** What a path takes. */
 export type Input<P extends Path> = Api[P][0];
+/** What a path answers. */
 export type Output<P extends Path> = Api[P][1];
 
 /** GET /api/agent/board */

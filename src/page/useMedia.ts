@@ -1,3 +1,7 @@
+/**
+ * Adding GIFs, videos and links to the board, however they come in.
+ * @module
+ */
 import { useEffect, useMemo, useState } from "react";
 import { messageOf } from "../domain/problem.ts";
 import type { Point } from "../domain/model.ts";

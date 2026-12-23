@@ -1,9 +1,13 @@
-// The normal form of a board: how new, old and foreign steps are brought into shape.
+/**
+ * The normal form of a board: how new, old and foreign steps are brought into shape.
+ * @module
+ */
 import { generateKeyBetween } from "fractional-indexing";
 import { inked, recolor } from "./colour.ts";
 import type { Fresh, StepOptions } from "./language.ts";
 import type { Board, El, Step } from "./model.ts";
 
+/** A step with nothing in it. */
 export const blankStep = (id: string, scene: string, o: StepOptions = {}): Step => ({
   id,
   scene,
@@ -15,6 +19,7 @@ export const blankStep = (id: string, scene: string, o: StepOptions = {}): Step 
   camera: null,
   elements: [],
 });
+/** What someone sees the first time: one canvas with one empty step. */
 export const newBoard = (fresh: Fresh): Board => {
   const id = fresh.id();
   return {
@@ -58,6 +63,7 @@ export const inOrder = (board: Board): Board => {
   const place = new Map(board.scenes.map((s, i) => [s.id, i]));
   return { ...board, steps: board.steps.toSorted((a, b) => place.get(a.scene)! - place.get(b.scene)!) };
 };
+/** Bring a step into the form the laws ask for: valid stacking keys, and readable ink. */
 export const normalStep = (step: Step, fresh: Fresh): Step => {
   const elements = tidy(step.elements);
   return { ...step, timing: step.timing ?? {}, elements: put(elements, inked(elements, fresh.nonce)) };

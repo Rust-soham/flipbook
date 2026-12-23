@@ -1,5 +1,7 @@
-// GIFs, a frame at a time, so they can be part of a painting.
-
+/**
+ * GIFs, a frame at a time, so they can be part of a painting.
+ * @module
+ */
 /** Load something once and keep it; null when it cannot be loaded. */
 export const once = <T>(load: (src: string) => Promise<T>) => {
   const kept = new Map<string, Promise<T | null>>();
@@ -11,9 +13,11 @@ export const once = <T>(load: (src: string) => Promise<T>) => {
 };
 /** An opened GIF. Its canvas holds the frame that was asked for last. */
 export class Gif {
+  /** Holds the frame that was asked for last. */
   readonly canvas = document.createElement("canvas");
   /** Goes up whenever the canvas changes. */
   version = 0;
+  /** How long it takes before it starts over, in ms. */
   readonly total: number;
   #decoder: ImageDecoder;
   /** When each frame starts, in ms. */

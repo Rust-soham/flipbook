@@ -1,4 +1,7 @@
-// What the server and the open pages say to each other between requests.
+/**
+ * What the server and the open pages say to each other between requests.
+ * @module
+ */
 import type { Box, El, Files, Folder, Patch, Scene, Step, Take } from "../domain/model.ts";
 
 /** Sent from the server to every open page. */
@@ -12,6 +15,7 @@ export type ServerEvent = { reply?: string } & (
   | ShowEvent
   | Question
 );
+/** An agent changed the drawing. `id` is what "undo-agent" takes. */
 export interface AgentEvent {
   type: "agent";
   id: string;
@@ -20,6 +24,7 @@ export interface AgentEvent {
   steps: string[];
   touched: string[];
 }
+/** An agent wants the person to look at something, or to watch it play. */
 export interface ShowEvent {
   type: "show";
   stepId: string;
@@ -31,6 +36,7 @@ export type Question =
   | { type: "sheet"; steps: string[] }
   | { type: "look"; stepId: string; t: number }
   | { type: "mermaid"; code: string; x: number; y: number };
+/** The answer to a Question. `reply` says to which one. */
 export interface Answer {
   reply: string;
   png?: string;

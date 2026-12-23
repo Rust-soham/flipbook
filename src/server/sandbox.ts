@@ -1,4 +1,7 @@
-// Runs one agent script in its own locked-down process: no files, no network, no other programs.
+/**
+ * Runs one agent script in its own locked-down process: no files, no network, no other programs.
+ * @module
+ */
 import vm from "node:vm";
 import { messageOf } from "../domain/problem.ts";
 import type { Board, Picture } from "../domain/model.ts";

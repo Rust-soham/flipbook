@@ -1,10 +1,16 @@
-// A voice recording in progress, with the moment each step was reached.
+/**
+ * A voice recording in progress, with the moment each step was reached.
+ * @module
+ */
 import type { Take } from "../domain/model.ts";
 import { upload } from "./api.ts";
 import { messageOf } from "../domain/problem.ts";
 
+/** One recording, from opening the microphone to saving or discarding it. */
 export class Recording {
+  /** When each step was reached. */
   readonly marks: Take["marks"] = [];
+  /** When it started, on the clock of performance.now(). */
   t0 = 0;
   private readonly stream: MediaStream;
   private readonly recorder: MediaRecorder;
@@ -19,6 +25,7 @@ export class Recording {
     const audio = { echoCancellation: true, noiseSuppression: true };
     return new Recording(await navigator.mediaDevices.getUserMedia({ audio }));
   }
+  /** Starts recording. Done when the browser really has started. */
   async start() {
     await new Promise((started) => {
       this.recorder.onstart = started;
@@ -26,9 +33,11 @@ export class Recording {
     });
     this.t0 = performance.now();
   }
+  /** How long it has been going, in ms. */
   get length() {
     return performance.now() - this.t0;
   }
+  /** Note that this step begins now. */
   mark(step: string) {
     this.marks.push({ step, at: Math.round(this.length) });
   }
@@ -39,6 +48,7 @@ export class Recording {
     });
     for (const track of this.stream.getTracks()) track.stop();
   }
+  /** Stops, and keeps nothing. */
   async discard() {
     await this.stop();
   }
@@ -50,6 +60,7 @@ export class Recording {
     return { file, dur, marks: this.marks };
   }
 }
+/** What to tell someone whose microphone did not open. */
 export const whyNoMicrophone = (e: unknown) => {
   const name = e instanceof Error ? e.name : "";
   if (name === "NotAllowedError")

@@ -33,29 +33,22 @@ You need [Node.js](https://nodejs.org) 22.18 or newer.
 
 The board is saved in `boards/main.json`. Use `BOARD=boards/other.json npm start` for another one.
 
-| File | What |
-| --- | --- |
-| `src/domain/` | What the board is and does, with no server, browser or file in sight. See below |
-| `src/wire/` | What the page, server and agent say to each other: requests (`api`) and live messages (`messages`) |
-| `src/server/main.ts` | Serves the app, saves the board, relays edits live |
-| `src/server/mcp.ts` | The agent's tools. `run_code` is the main one. `mcp.mjs` only starts it |
-| `src/server/routes.ts`, `store.ts`, `news.ts` | Turn a request into commands; keep and save the board; tell open pages what changed |
-| `src/server/script.ts` | The drawing language for `run_code`; its guide is in `guide.ts` |
-| `src/server/sandbox.ts` | Runs a script with no access to files, network or programs |
-| `src/server/link.ts`, `media.ts` | Turn links and files into media on the board; `fetch-safe.ts` keeps links away from this computer |
-| `src/page/session.ts` | This tab's side of the board: sending, receiving and merging edits |
-| `src/page/App.tsx` | The page, put together from the components beside it |
+## How it is built
 
-## How the rules are separated from the app
+[![You draw in a page, agents use tools, and one server holds the board](docs/architecture/1-the-parts.excalidraw.png)](docs/architecture.md)
 
-A **command** is what someone asks for ("move this step"). An **event** is what then happened. Both are plain data, listed in `src/domain/language.ts`.
+[The architecture](docs/architecture.md) in five drawings, made with Flipbook. `node docs/architecture/draw.mjs` puts them on your own board, animated.
 
-- `decide(board, command, fresh)` returns the events, or throws a `Problem` that says why not. It changes nothing.
-- `evolve(board, event)` returns the next board. It never refuses.
-- `fresh` supplies new ids, random numbers and the time, so the same input always gives the same result.
-- `laws.ts` is the specification: statements that must hold for every board. `test/laws.test.ts` checks them on random sequences of commands.
+Everything is strict TypeScript. Node runs it directly, so there is no build step. `npm run typecheck` and `npm test` check it.
 
-The server, the page and agent scripts all use these same rules. To add a behaviour, add its command and event, then `decide`, `evolve` and a given/when/then test. After that, connect it to a request or a button.
+## A skill for making stories
+
+[`skills/flipbook-story`](skills/flipbook-story/SKILL.md) teaches an agent to make a voiced story: a hand on screen draws diagrams and marks up pictures in time with the narration. Any agent that can run shell commands can use it. Copy it to where yours looks for skills:
+
+    mkdir -p ~/.agents/skills && cp -r skills/flipbook-story ~/.agents/skills/
+    mkdir -p ~/.claude/skills && ln -s ~/.agents/skills/flipbook-story ~/.claude/skills/    # for Claude Code
+
+The voice is made on your computer with [Kokoro](https://github.com/thewh1teagle/kokoro-onnx). It needs [uv](https://docs.astral.sh/uv/), and downloads 210 MB the first time.
 
 ## Desktop app
 
@@ -83,17 +76,6 @@ To match a recorded voice, `at(seconds)` starts the next drawing that long after
 ## Ready-made drawings
 
 Agents can place any drawing from the public [Excalidraw library](https://libraries.excalidraw.com) with `stamp("Simple Characters/Wizard")`. Packs are saved in `boards/library/` after the first use. Ink is changed to suit the dark page, and links and pictures inside a drawing are left out. `src/domain/stamp.ts` cleans a drawing, and `src/server/library.ts` finds it.
-
-`src/server/link.ts` started in Caseboard; `src/page/embed.tsx` is what the board shows.
-
-Everything is strict TypeScript. Node runs it directly, so there is no build step. `npm run typecheck` and `npm test` check it.
-
-## How playing works
-
-`src/domain/pose.ts` says what is where at each moment of a step. `src/page/painter.ts` turns that into shapes, and paints
-them through WebGPU (`webgpu.ts`), or on an ordinary canvas (`canvas2d.ts`) when the browser offers no graphics card.
-Videos and agents' pictures always use the ordinary canvas. Excalidraw still draws every shape, once, in `shapes.ts`;
-that is why playing looks the same as editing.
 
 ## License
 

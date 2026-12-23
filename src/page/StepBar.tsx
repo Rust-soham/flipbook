@@ -1,3 +1,7 @@
+/**
+ * The bar for one step: its caption, length and order.
+ * @module
+ */
 import type { Step } from "../domain/model.ts";
 
 interface Props {

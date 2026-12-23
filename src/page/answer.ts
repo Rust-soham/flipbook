@@ -1,4 +1,7 @@
-// Agents cannot see. When one asks for a picture or a Mermaid drawing, the server passes the question to a browser.
+/**
+ * Agents cannot see. When one asks for a picture or a Mermaid drawing, the server passes the question to a browser.
+ * @module
+ */
 import { convertToExcalidrawElements, restoreElements } from "@excalidraw/excalidraw";
 import { fitView, live, schedule } from "../domain/anim.ts";
 import { poses } from "../domain/pose.ts";
@@ -86,6 +89,11 @@ const mermaid = async (ask: Ask<"mermaid">): Promise<Reply> => {
   return { elements: els.map((e) => ({ ...e, x: e.x - left + ask.x, y: e.y - top + ask.y })) };
 };
 
+/**
+ * Work out the answer to a question from the server, and send it back.
+ *
+ * @param reply The name of the question, which the answer has to carry.
+ */
 export const answer = async (ask: Question, reply: string, doc: Board) => {
   let result: Reply;
   try {

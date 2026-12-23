@@ -1,5 +1,8 @@
-// Sites whose links mean something: which player or post a web address stands for, worked out from the address alone.
-
+/**
+ * Sites whose links mean something: which player or post a web address stands for, worked out from the address alone.
+ * @module
+ */
+/** What a link leads to. */
 export type LinkKind = "video" | "audio" | "image" | "post" | "embed" | "file" | "page";
 /** What an address says about itself, before anything is fetched. */
 export interface Card {
@@ -34,8 +37,11 @@ const card = (kind: LinkKind, site: string, embed: string | null = null, more: P
   oembed: null,
   ...more,
 });
+/** The usual shape of a video. */
 export const WIDE = 16 / 9,
+  /** The shape of a video made for phones. */
   TALL = 9 / 16;
+/** What a file is, by the end of its name. */
 export const MEDIA: Record<string, LinkKind> = {
   mp4: "video",
   webm: "video",
@@ -352,6 +358,7 @@ const SITES: [string[], Reader][] = [
   ],
 ];
 
+/** Undo percent-encoding, or leave the text alone when it is broken. */
 export const decode2 = (s: string) => {
   try {
     return decodeURIComponent(s);
@@ -359,8 +366,10 @@ export const decode2 = (s: string) => {
     return s;
   }
 };
+/** The host without "www.". */
 export const bare = (u: URL) => u.hostname.replace(/^www\./, "");
 
+/** What an address says about itself. null when it says nothing special. Fetches nothing. */
 export function provider(url: string): Card | null {
   const u = URL.parse(url);
   if (!u) return null;

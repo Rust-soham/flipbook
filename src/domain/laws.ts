@@ -1,10 +1,14 @@
-// What must be true of every board, whatever happened to it. The tests check this after thousands of random changes.
+/**
+ * What must be true of every board, whatever happened to it. The tests check this after thousands of random changes.
+ * @module
+ */
 import type { Board } from "./model.ts";
 import { SHAPES } from "./shapes.ts";
 
 type Law = (board: Board) => boolean;
 const unique = (ids: string[]) => new Set(ids).size === ids.length;
 
+/** Each law by the sentence that states it. */
 export const LAWS: Record<string, Law> = {
   "there is always a canvas and a step": (b) => b.scenes.length > 0 && b.steps.length > 0,
   "every id is used once": (b) => unique([...b.folders, ...b.scenes, ...b.steps].map((x) => x.id)),
@@ -33,5 +37,6 @@ export const LAWS: Record<string, Law> = {
     ),
   "steps last between 0.1 and 20 seconds": (b) => b.steps.every((s) => s.dur >= 100 && s.dur <= 20_000),
 };
+/** The laws this board breaks. Always empty, unless there is a bug. */
 export const brokenLaws = (board: Board) =>
   Object.entries(LAWS).flatMap(([name, holds]) => (holds(board) ? [] : [name]));

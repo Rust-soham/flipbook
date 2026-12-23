@@ -1,3 +1,7 @@
+/**
+ * The camera of a step, drawn as a frame on the canvas while editing.
+ * @module
+ */
 import { useState, type PointerEvent } from "react";
 import type { Box, View } from "../domain/model.ts";
 

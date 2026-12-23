@@ -1,4 +1,7 @@
-// The board on disk. It is written shortly after a change, to a temporary file first, so a crash cannot leave half a board.
+/**
+ * The board on disk. It is written shortly after a change, to a temporary file first, so a crash cannot leave half a board.
+ * @module
+ */
 import fs from "node:fs";
 import path from "node:path";
 import type { Board } from "../domain/model.ts";
@@ -7,7 +10,9 @@ import { random } from "../domain/shapes.ts";
 
 const SAVE_AFTER = 300;
 
+/** Holds the board in memory, and keeps the file up to date. */
 export class Store {
+  /** The JSON file. */
   readonly file: string;
   /** Where recordings, GIFs and videos are kept: next to the board. */
   readonly media: string;
@@ -22,9 +27,11 @@ export class Store {
       ? upgrade(JSON.parse(fs.readFileSync(file, "utf8")), random)
       : newBoard(random);
   }
+  /** The board as it is now. */
   get board() {
     return this.#board;
   }
+  /** Make this the board. It is written a moment later, together with whatever else changes by then. */
   keep(board: Board) {
     this.#board = board;
     this.#timer ??= setTimeout(() => this.#write(), SAVE_AFTER);

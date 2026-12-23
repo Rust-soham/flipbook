@@ -1,5 +1,8 @@
-// The rules. decide() says what a command would do to a board, as events, or refuses it by throwing a Problem.
-// It changes nothing: whoever asked decides what to do with the answer.
+/**
+ * The rules. decide() says what a command would do to a board, as events, or refuses it by throwing a Problem.
+ * It changes nothing: whoever asked decides what to do with the answer.
+ * @module
+ */
 import { same } from "./anim.ts";
 import { inked } from "./colour.ts";
 import { evolve } from "./evolve.ts";
@@ -21,6 +24,12 @@ export interface Draft {
   /** Returns the events of this command alone. */
   do: (command: Command) => Event[];
 }
+/**
+ * Start a change made of several commands.
+ *
+ * @param start The board to begin from. It is not changed.
+ * @param fresh Supplies ids, random numbers and the time.
+ */
 export const draft = (start: Board, fresh: Fresh): Draft => {
   let board = start;
   const events: Event[] = [];
@@ -307,6 +316,15 @@ const runScript = (start: Board, ops: Op[], fresh: Fresh): Event[] => {
   return s.events;
 };
 
+/**
+ * What a command would do to a board. This is the only place that says what is allowed.
+ *
+ * @param board The board as it is. It is not changed.
+ * @param c What someone asks for.
+ * @param fresh Supplies ids, random numbers and the time, so that the same input always gives the same result.
+ * @returns What then happened, for evolve() to apply. Empty when nothing has to change.
+ * @throws Problem when the command is refused. Its message says why.
+ */
 export const decide = (board: Board, c: Command, fresh: Fresh): Event[] => {
   switch (c.type) {
     case "draw":

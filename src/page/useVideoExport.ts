@@ -1,3 +1,7 @@
+/**
+ * The state around exporting a video: progress, cancelling, and saving the file.
+ * @module
+ */
 import { useState } from "react";
 import { reel } from "../domain/anim.ts";
 import { messageOf } from "../domain/problem.ts";
@@ -6,6 +10,7 @@ import { boxesOf } from "./drawing.ts";
 import type { Session } from "./session.ts";
 import { makeVideo } from "./video.ts";
 
+/** Where the export is. */
 export type VideoState =
   | { is: "making"; progress: number; cancel: () => void }
   | { is: "done"; file: string; size: number }
@@ -20,6 +25,7 @@ const download = (blob: Blob, name: string) => {
   return a.download;
 };
 
+/** Lets a component export steps as a video and show how that goes. */
 export const useVideoExport = (session: Session) => {
   const [video, setVideo] = useState<VideoState | null>(null);
   /** `id` is the canvas or folder, for its voice recording. */

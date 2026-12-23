@@ -1,4 +1,7 @@
-// Turns a web address into a card: title, author, picture, and the player or widget to show in its place.
+/**
+ * Turns a web address into a card: title, author, picture, and the player or widget to show in its place.
+ * @module
+ */
 import type { IncomingHttpHeaders } from "node:http";
 import { codeOf, messageOf } from "../domain/problem.ts";
 import { fetchSafe, httpUrl, type Fetch, type FetchOptions, type Reply } from "./fetch-safe.ts";
@@ -375,6 +378,7 @@ const webUrl = (v: unknown, base?: URL) => {
   }
 };
 
+/** All that is known about a link. */
 export interface Link {
   url: string;
   kind: LinkKind;
@@ -397,6 +401,12 @@ export interface Link {
   error?: string;
 }
 
+/**
+ * Find out what a link is, from its address, the site's own description of it, and its page.
+ *
+ * @returns The card. When the site did not answer, `error` says so and the rest is what the address gave away.
+ * @throws Problem when the address is not allowed.
+ */
 export async function readLink(url: string, opts: FetchOptions & { fetch?: Fetch } = {}) {
   const u = httpUrl(url),
     get = opts.fetch ?? fetchSafe;

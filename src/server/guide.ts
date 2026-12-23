@@ -1,4 +1,8 @@
-// What agents are told about the drawing language in script.ts.
+/**
+ * What agents are told about the drawing language in script.ts.
+ * @module
+ */
+/** The description of the run_code tool. */
 export const GUIDE = `Plain JavaScript; these are globals. Nothing changes on the board unless the whole script succeeds. Loops, functions and arrays are fine.
 STRUCTURE
 canvas(name, {folder, replace}) new diagram (folder is made if needed; replace:true redoes your canvas of that name). open(name) continue an existing one; open(name, n) edit its step n in place. step(sentence, {seconds}) next step: a copy of the last one, so only say what changes. The sentence is the caption.

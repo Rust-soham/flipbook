@@ -1,5 +1,8 @@
-// Excalidraw redraws a whole bitmap for each element that changes, which is too slow for motion. So it draws each
-// different shape once, as vectors, and we keep those: a frame is then only moving, tinting and blending them.
+/**
+ * Excalidraw redraws a whole bitmap for each element that changes, which is too slow for motion. So it draws each
+ * different shape once, as vectors, and we keep those: a frame is then only moving, tinting and blending them.
+ * @module
+ */
 import { exportToCanvas, exportToSvg } from "@excalidraw/excalidraw";
 import { linear, type Plan } from "../domain/anim.ts";
 import type { El, Files, Point } from "../domain/model.ts";
@@ -9,7 +12,9 @@ import { PAGE, toExcalidraw, toFiles } from "./drawing.ts";
 const ARITY: Record<string, number> = { M: 2, L: 2, C: 6, Q: 4, Z: 0 };
 /** An outline: letters for the moves of a pen (as in SVG) and the numbers they take. */
 export class Shape {
+  /** One letter per move: M, L, C, Q or Z. */
   readonly ops: string;
+  /** The numbers for all moves, one after another. */
   readonly nums: ArrayLike<number>;
   /** Will be painted again and again, so it is worth remembering how. */
   readonly kept: boolean;
@@ -20,6 +25,7 @@ export class Shape {
     this.nums = nums;
     this.kept = kept;
   }
+  /** From the `d` of an SVG path. */
   static read(d: string) {
     let ops = "";
     const nums: number[] = [];
@@ -31,18 +37,21 @@ export class Shape {
     }
     return new Shape(ops, nums, true);
   }
+  /** From straight lines through these points. */
   static of(lines: Point[][], closed = false) {
     return new Shape(
       lines.map((l) => `M${"L".repeat(l.length - 1)}${closed ? "Z" : ""}`).join(""),
       lines.flat(2),
     );
   }
+  /** The same outline, stretched. */
   scaled(sx: number, sy: number) {
     return new Shape(
       this.ops,
       Array.from(this.nums, (v, i) => v * (i % 2 ? sy : sx)),
     );
   }
+  /** The same outline, for a 2D canvas. */
   get path() {
     if (this.#path) return this.#path;
     const p = new Path2D(),
@@ -99,9 +108,11 @@ export class Shape {
     return (this.#lines = out);
   }
 }
-/** Stand-ins for an element's two colours, so one drawing serves every colour. */
+/** The stand-in for the line. Two stand-ins, so that one drawing serves every colour. */
 export const INK = "#010203",
+  /** The stand-in for the fill. */
   FILL = "#040506";
+/** One outline of a drawn element. */
 export interface Part {
   /** Which colour it takes: the element's line, its fill, or a fixed one. */
   tint: string;
@@ -113,12 +124,14 @@ export interface Part {
   head: boolean;
   shape: Shape;
 }
+/** A text, measured and split into lines. */
 export interface Words {
   lines: { text: string; y: number; wide: number }[];
   font: string;
   size: number;
   align: CanvasTextAlign;
 }
+/** An element as Excalidraw drew it, taken apart so it can be painted again quickly. */
 export interface Art {
   parts: Part[];
   words?: Words;
@@ -233,6 +246,7 @@ const nameOf = (e: El) => {
   }
   return k;
 };
+/** The drawing of an element, once prepare() has made it. */
 export const artOf = (e: El) => arts.get(nameOf(e));
 /** As Excalidraw should draw it for us: at its own corner, upright, solid, in the stand-in colours. */
 const plain = (e: El, i: number): El => ({

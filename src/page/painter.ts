@@ -1,5 +1,8 @@
-// Turns poses into painting: which shapes go where, in what colour, and what a line looks like while it is being drawn.
-// It paints on a Surface, so the same film can run on the graphics card (webgpu.ts) or on an ordinary canvas (canvas2d.ts).
+/**
+ * Turns poses into painting: which shapes go where, in what colour, and what a line looks like while it is being drawn.
+ * It paints on a Surface, so the same film can run on the graphics card (webgpu.ts) or on an ordinary canvas (canvas2d.ts).
+ * @module
+ */
 import { getStroke } from "perfect-freehand";
 import { cutPoints, glide, lerp, linear } from "../domain/anim.ts";
 import type { Box, El, Point, View } from "../domain/model.ts";
@@ -9,6 +12,7 @@ import { artOf, FILL, INK, painted, Shape, type Art, type Part, type Words } fro
 
 /** Local to board coordinates, the way a canvas counts them: x' = a x + c y + e, y' = b x + d y + f. */
 export type Matrix = [number, number, number, number, number, number];
+/** Two moves as one: first the second, then the first. */
 export const times = ([a, b, c, d, e, f]: Matrix, [g, h, i, j, k, l]: Matrix): Matrix => [
   a * g + c * h,
   b * g + d * h,
@@ -24,6 +28,7 @@ const move = (x: number, y: number): Matrix => [1, 0, 0, 1, x, y],
     return times(times(move(x, y), [c, s, -s, c, 0, 0]), move(-x, -y));
   };
 
+/** How to paint a shape. */
 export interface Look {
   /** Pen width, or null to fill. */
   pen: number | null;
@@ -34,9 +39,11 @@ export interface Look {
   /** A place on the board to leave clear: a line stops short of its own label. */
   hole?: Box;
 }
+/** Something to paint on. canvas2d.ts and webgpu.ts are the two there are. */
 export interface Surface {
   /** Start a frame, W by H, seen through a view. `sharp` is how many pixels each of those is wide. */
   begin(view: View, W: number, H: number, sharp: number): void;
+  /** Paint an outline. */
   shape(s: Shape, at: Matrix, look: Look): void;
   /** `edge`: how many letters are written so far, the last few still faint. */
   words(w: Words, at: Matrix, colour: string, alpha: number, edge?: number): void;
@@ -46,6 +53,7 @@ export interface Surface {
   ahead(all: { words: Words; colour: string; scale: number }[], pictures: Art[]): boolean;
   /** False when it could be painted better in a moment, so it should be painted again. */
   end(): boolean;
+  /** Let go of everything it holds. */
   close(): void;
 }
 /** How many letters are fading in at the writing edge. */
@@ -223,6 +231,7 @@ export const ahead = (on: Surface, els: El[], view: View, W: number, H: number, 
     }),
     els.flatMap((e) => (e.type === "image" && inView(e, view, W, H) && artOf(e)) || []),
   );
+/** What the painter has to know besides the poses. */
 export interface Moment {
   /** How long an element has been on screen, in ms, for GIFs. */
   age?: (id: string) => number;

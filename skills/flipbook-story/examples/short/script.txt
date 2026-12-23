@@ -1,0 +1,5 @@
+# Short
+What if you think the price will fall?
+You borrow a coin, and sell it right away for $100.
+The price falls to $60. You buy one back, and return it.
+You keep $40. That is a short.

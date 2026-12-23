@@ -1,4 +1,7 @@
-// What open pages have to hear about events. Drawings travel as small patches; anything else sends the list of steps again.
+/**
+ * What open pages have to hear about events. Drawings travel as small patches; anything else sends the list of steps again.
+ * @module
+ */
 import type { Event } from "../domain/language.ts";
 import type { Board, El } from "../domain/model.ts";
 import type { ServerEvent } from "../wire/messages.ts";

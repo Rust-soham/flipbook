@@ -1,4 +1,7 @@
-// Turns a drawing from the public Excalidraw library into parts that are safe, and readable on a dark page.
+/**
+ * Turns a drawing from the public Excalidraw library into parts that are safe, and readable on a dark page.
+ * @module
+ */
 import type { Fresh } from "./language.ts";
 import type { Box, El, Point } from "./model.ts";
 import { fail } from "./problem.ts";
@@ -113,6 +116,12 @@ const forDarkPage = (elements: El[]): El[] => {
   });
 };
 
+/**
+ * Clean up a drawing from the library and move it to 0,0.
+ *
+ * @param source The elements as the library has them. They come from strangers, so nothing about them is assumed.
+ * @throws Problem when it has too many parts, or none that can be drawn.
+ */
 export const stampFrom = (name: string, source: unknown, fresh: Fresh): Stamp => {
   const list = Array.isArray(source) ? source : [];
   if (list.length > MAX_PARTS)

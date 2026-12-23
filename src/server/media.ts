@@ -1,4 +1,7 @@
-// GIFs, videos and embeds. Files are kept next to the board so they still play offline; sites stay live in a frame.
+/**
+ * GIFs, videos and embeds. Files are kept next to the board so they still play offline; sites stay live in a frame.
+ * @module
+ */
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import fs from "node:fs";

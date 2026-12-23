@@ -1,3 +1,7 @@
+/**
+ * The row of steps under the canvas.
+ * @module
+ */
 import { Fragment, useMemo } from "react";
 import type { Files, Step } from "../domain/model.ts";
 import { frameOf } from "./drawing.ts";

@@ -1,4 +1,7 @@
-// What has happened to a board, applied to it. Never refuses and never changes the board it is given.
+/**
+ * What has happened to a board, applied to it. Never refuses and never changes the board it is given.
+ * @module
+ */
 import type { Event } from "./language.ts";
 import type { Board, Step } from "./model.ts";
 import { inOrder, put, tidy } from "./normal.ts";
@@ -7,6 +10,11 @@ const change = <T extends { id: string }>(list: T[], id: string, by: (x: T) => T
   list.map((x) => (x.id === id ? by(x) : x));
 const without = <T extends { id: string }>(list: T[], id: string) => list.filter((x) => x.id !== id);
 
+/**
+ * Apply one event.
+ *
+ * @returns The next board. Parts the event does not touch are the same objects as before.
+ */
 export const evolve = (board: Board, e: Event): Board => {
   switch (e.type) {
     case "drawn":

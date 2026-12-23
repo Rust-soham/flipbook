@@ -1,3 +1,7 @@
+/**
+ * The paths of moving things, drawn over the canvas while editing.
+ * @module
+ */
 import { useMemo, useState, type PointerEvent } from "react";
 import { moved } from "../domain/anim.ts";
 import type { El, Step, View } from "../domain/model.ts";

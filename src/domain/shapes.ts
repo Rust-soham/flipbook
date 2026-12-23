@@ -1,14 +1,20 @@
-// Simple shapes for agents: from "a box called gpu" to full Excalidraw elements.
+/**
+ * Simple shapes for agents: from "a box called gpu" to full Excalidraw elements.
+ * @module
+ */
 import GLYPHS from "./excalifont.json" with { type: "json" };
 import { DARK, LIGHT } from "./colour.ts";
 import type { Fresh } from "./language.ts";
 import { fail } from "./problem.ts";
 import type { Draft, Edits, El, Point, Step } from "./model.ts";
 
+/** A new id, short enough for an agent to repeat. */
 export const uid = () => Math.random().toString(36).slice(2, 10);
+/** A random number, the way Excalidraw marks versions and seeds its wobbly lines. */
 export const nonce = () => Math.floor(Math.random() * 2 ** 31);
 /** New ids and marks for real use. */
 export const random: Fresh = { id: uid, nonce, now: Date.now };
+/** The shapes that can hold a label and a fill. */
 export const SHAPES: readonly string[] = ["rectangle", "ellipse", "diamond"];
 /** The area these elements cover, for pointing the camera at them. */
 export const boxOf = (els: El[], pad = 0) => {
@@ -26,6 +32,7 @@ export const boxOf = (els: El[], pad = 0) => {
   }
   return a === Infinity ? null : { x: a - pad, y: b - pad, width: c - a + 2 * pad, height: d - b + 2 * pad };
 };
+/** A complete Excalidraw element from the few fields that matter. */
 export const raw = (o: Partial<El> & Pick<El, "id" | "type">, fresh: Fresh = random): El => ({
   x: 0,
   y: 0,
@@ -66,6 +73,10 @@ export const measure = (t: string, s: number): Point => {
 };
 const num = (v: unknown, k: string): number =>
   typeof v === "number" && Number.isFinite(v) ? v : fail(`"${k}" must be a number`);
+/**
+ * Where a straight line from the middle of `b` towards (tx, ty) leaves the shape, plus a gap. Arrows start
+ * and end there.
+ */
 export const edge = (b: El, tx: number, ty: number, gap = 8): Point => {
   const cx = b.x + b.width / 2,
     cy = b.y + b.height / 2,
@@ -337,6 +348,7 @@ export const agentChanges = (
   }
   return [...out.values()];
 };
+/** An element as agents get to read it: short, and in the words they also draw with. */
 export const brief = (e: El) => ({
   id: e.id,
   type: e.type,

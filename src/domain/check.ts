@@ -1,4 +1,7 @@
-// Looks a drawing over the way a careful person would, and says what is wrong in words an agent can act on.
+/**
+ * Looks a drawing over the way a careful person would, and says what is wrong in words an agent can act on.
+ * @module
+ */
 import { live } from "./anim.ts";
 import { boxOf, measure } from "./shapes.ts";
 import type { Box, El, Point, Step } from "./model.ts";
@@ -54,6 +57,12 @@ const whole = (els: El[]): El[] => {
     ),
   ];
 };
+/**
+ * Find what a careful person would fix: overlaps, text that does not fit, things that cannot be read.
+ *
+ * @param max Say at most this many things.
+ * @returns One sentence per problem. Empty when the drawing is fine.
+ */
 export const check = (step: Step, max = 8) => {
   const els = whole(live(step.elements).filter((e) => (e.opacity ?? 100) > 0)),
     out: string[] = [],

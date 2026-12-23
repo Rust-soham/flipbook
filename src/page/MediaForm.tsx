@@ -1,3 +1,7 @@
+/**
+ * The small form behind the "GIF or video" button.
+ * @module
+ */
 import type { Adding } from "./useMedia.ts";
 
 interface Props {

@@ -1,5 +1,8 @@
-// Reads a web address on someone's behalf. This runs on a personal computer, where a link must never be able to
-// reach another local service, so every byte from outside comes through fetchSafe.
+/**
+ * Reads a web address on someone's behalf. This runs on a personal computer, where a link must never be able to
+ * reach another local service, so every byte from outside comes through fetchSafe.
+ * @module
+ */
 import { lookup as dnsLookup } from "node:dns/promises";
 import type { LookupAddress } from "node:dns";
 import http, { type IncomingHttpHeaders } from "node:http";
@@ -12,14 +15,18 @@ import { Problem } from "../domain/problem.ts";
 
 const UA = "Mozilla/5.0 (compatible; Flipbook/0.1)";
 
+/** Limits on one request. */
 export interface FetchOptions {
+  /** In ms. 8 seconds when left out. */
   timeout?: number;
   /** Stop after this many bytes. */
   max?: number;
   /** Lets tests reach a server of their own. */
   allow?: (ip: string) => boolean;
 }
+/** What a site answered. */
 export interface Reply {
+  /** Where it came from in the end, after redirects. */
   url: string;
   status: number;
   headers: IncomingHttpHeaders;
@@ -28,6 +35,7 @@ export interface Reply {
   cut: boolean;
   type: string;
 }
+/** The shape of fetchSafe(), so tests can pass their own. */
 export type Fetch = (url: string, opts?: FetchOptions) => Promise<Reply>;
 const coded = (message: string, code: string) => Object.assign(new Error(message), { code });
 
@@ -77,6 +85,11 @@ const isPublic = (ip: string) => {
 const refuse = (message: string): never => {
   throw new Problem(message, 400, "EBLOCKED");
 };
+/**
+ * Read an address, and refuse all but plain web addresses.
+ *
+ * @throws Problem when it is no http(s) address, or carries a name or password.
+ */
 export const httpUrl = (url: string | URL) => {
   const u = URL.parse(url) ?? refuse("Not a web address.");
   if (u.protocol !== "http:" && u.protocol !== "https:") refuse("Only http and https links can be read.");
@@ -172,6 +185,12 @@ const once = (u: URL, found: LookupAddress[], max: number, signal: AbortSignal) 
     req.end();
   });
 
+/**
+ * Fetch an address outside this computer and its network. Every redirect is checked again.
+ *
+ * @throws Problem with code "EBLOCKED" when the address leads inside. Other errors mean the site did not
+ * answer well.
+ */
 export const fetchSafe: Fetch = async (url, opts = {}) => {
   const signal = AbortSignal.timeout(opts.timeout ?? 8000),
     max = opts.max ?? 3 * 1024 * 1024;

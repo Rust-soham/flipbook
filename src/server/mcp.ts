@@ -1,4 +1,7 @@
-// The agent's side: a thin stdio MCP server that talks to the running app.
+/**
+ * The agent's side: a thin stdio MCP server that talks to the running app.
+ * @module
+ */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";

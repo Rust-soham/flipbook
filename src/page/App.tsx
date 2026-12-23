@@ -1,3 +1,7 @@
+/**
+ * The page: Excalidraw in the middle, our own bars around it, and the session that connects them.
+ * @module
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Excalidraw } from "@excalidraw/excalidraw";
 import { live } from "../domain/anim.ts";
@@ -34,6 +38,7 @@ const useKept = (name: string) => {
 };
 type Change = Partial<Pick<Step, "name" | "dur" | "order">> & { timing?: null };
 
+/** The whole page. */
 export function App() {
   const [doc, setDoc] = useState<Board | null>(null),
     [cur, setCur] = useState<string | null>(null),

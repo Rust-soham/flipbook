@@ -1,4 +1,7 @@
-// The ordinary canvas: for videos and pictures, and for playing where the graphics card is out of reach.
+/**
+ * The ordinary canvas: for videos and pictures, and for playing where the graphics card is out of reach.
+ * @module
+ */
 import type { View } from "../domain/model.ts";
 import { PAGE } from "./drawing.ts";
 import { EDGE, startOf, type Look, type Matrix, type Surface } from "./painter.ts";
@@ -9,7 +12,9 @@ const clear = (c: CanvasRenderingContext2D, colour: string) => {
   const known = c.fillStyle;
   return typeof known === "string" && known[0] === "#" ? `${known.slice(0, 7)}00` : "transparent";
 };
+/** A Surface on an ordinary 2D canvas. */
 export class Canvas2d implements Surface {
+  /** What it paints with, for those who add something of their own on top. */
   readonly c: CanvasRenderingContext2D;
   constructor(cv: HTMLCanvasElement) {
     this.c = cv.getContext("2d", { alpha: false })!;

@@ -1,4 +1,7 @@
-// Turns steps into an MP4 in the browser: every frame is drawn on its own clock, so a slow computer only makes it take longer.
+/**
+ * Turns steps into an MP4 in the browser: every frame is drawn on its own clock, so a slow computer only makes it take longer.
+ * @module
+ */
 import type { AudioBufferSource } from "mediabunny";
 import { CUT, fitView, mixView, schedule, type Plan, type Shot } from "../domain/anim.ts";
 import { LIGHT } from "../domain/colour.ts";
@@ -174,6 +177,11 @@ interface VideoOptions {
   H?: number;
   fps?: number;
 }
+/**
+ * Paint every frame and pack them into an MP4.
+ *
+ * @throws Error when this browser cannot encode video, or when `signal` stops it.
+ */
 export const makeVideo = async ({
   reel,
   files,

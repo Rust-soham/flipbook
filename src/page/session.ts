@@ -1,5 +1,8 @@
-// This tab's side of the board: what is on the server, what is on the canvas, and keeping the two the same.
-// It lives outside React, because edits, answers from the server and drags all happen between renders.
+/**
+ * This tab's side of the board: what is on the server, what is on the canvas, and keeping the two the same.
+ * It lives outside React, because edits, answers from the server and drags all happen between renders.
+ * @module
+ */
 import type { AppState, BinaryFiles, Collaborator, SocketId } from "@excalidraw/excalidraw/types";
 import { mixView } from "../domain/anim.ts";
 import { decide } from "../domain/decide.ts";
@@ -53,7 +56,13 @@ const HANDS_OFF = 4000;
 /** Room for Excalidraw's own controls around the drawing. */
 const MARGIN = { x: 120, y: 156, top: 16 };
 
+/**
+ * Keeps one tab, its canvas and the server the same. What the person draws goes out in small patches; what
+ * others do
+ * comes in and is merged, except where the person is working right now.
+ */
 export class Session {
+  /** The board as this tab knows it, with edits that have not been sent yet. */
   doc: Board = { folders: [], scenes: [], steps: [], files: {} };
   /** The step on the canvas. */
   cur: string | null = null;
@@ -80,13 +89,20 @@ export class Session {
   constructor(screen: Screen) {
     this.screen = screen;
   }
+  /**
+   * The canvas.
+   *
+   * @throws Error before Excalidraw has started.
+   */
   get api(): Excali {
     if (!this.canvas) throw new Error("The canvas is not ready yet.");
     return this.canvas;
   }
+  /** The step with this id, if it is there. */
   stepOf(id: string | null) {
     return this.doc.steps.find((s) => s.id === id);
   }
+  /** The step on the canvas. */
   get step() {
     return this.stepOf(this.cur);
   }
@@ -196,6 +212,7 @@ export class Session {
     this.screen.news(s.id, false);
     this.tellPresence([]);
   }
+  /** Go to a step, after sending what was drawn in this one. */
   async open(id: string) {
     await this.settle();
     this.load(id);

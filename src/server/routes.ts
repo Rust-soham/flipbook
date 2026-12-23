@@ -1,5 +1,8 @@
-// Carries out requests: turns each into commands, and what they led to into news, a saved board and an answer.
-// The rules are in domain/decide.ts. Paths, inputs and outputs are listed in wire/api.ts.
+/**
+ * Carries out requests: turns each into commands, and what they led to into news, a saved board and an answer.
+ * The rules are in domain/decide.ts. Paths, inputs and outputs are listed in wire/api.ts.
+ * @module
+ */
 import { performance } from "node:perf_hooks";
 import path from "node:path";
 import type { Api, BoardSummary, Input, Output, RunResult } from "../wire/api.ts";
@@ -27,6 +30,13 @@ const KEEP_BATCHES = 50,
   MAX_ON_SHEET = 16;
 const OK = { ok: true } as const;
 
+/**
+ * Everything the server can be asked to do.
+ *
+ * @returns `routes` holds one function per path in wire/api.ts. `summary` is what agents read first: the
+ * whole board
+ * without its drawings, and where the person is.
+ */
 export const makeRoutes = (store: Store, pages: Pages) => {
   const library = new Library(path.join(path.dirname(store.file), "library"));
   const batches: (Batch & { id: string; touched: Set<string> })[] = [],

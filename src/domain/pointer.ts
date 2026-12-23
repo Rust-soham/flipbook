@@ -1,5 +1,8 @@
-// The hand of whoever is explaining. One pointer writes the words, drags the pictures in, draws the lines and points at
-// things, and travels between them. Pure: it says where the pointer is, on screen, at a moment of a step.
+/**
+ * The hand of whoever is explaining. One pointer writes the words, drags the pictures in, draws the lines and points at
+ * things, and travels between them. Pure: it says where the pointer is, on screen, at a moment of a step.
+ * @module
+ */
 import { cl, cutPoints, glide, lerp, type Plan } from "./anim.ts";
 import type { El, Point, Step, View } from "./model.ts";
 import { carried } from "./pose.ts";
@@ -16,6 +19,7 @@ interface Stop {
   long: number;
   colour?: string;
 }
+/** The hand at one moment. Positions are on screen, not on the board. */
 export interface Pointer {
   at: Point;
   /** A pen for lines and words, an arrow for everything else. */

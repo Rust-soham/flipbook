@@ -1,4 +1,7 @@
-// The public Excalidraw library (libraries.excalidraw.com, MIT): finds a drawing by name and keeps a copy of each pack used.
+/**
+ * The public Excalidraw library (libraries.excalidraw.com, MIT): finds a drawing by name and keeps a copy of each pack used.
+ * @module
+ */
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Problem } from "../domain/problem.ts";
@@ -21,6 +24,7 @@ interface File {
 }
 const plain = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
+/** Drawings by name, with the packs they come from kept in a folder. */
 export class Library {
   #folder: string;
   #fetch: Fetch;

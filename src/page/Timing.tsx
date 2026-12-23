@@ -1,3 +1,7 @@
+/**
+ * The timing panel: every change of a step as a bar.
+ * @module
+ */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { schedule, type Track } from "../domain/anim.ts";
 import { poses } from "../domain/pose.ts";

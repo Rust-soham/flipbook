@@ -1,5 +1,10 @@
-// The nouns: what a board is made of. Saved to disk exactly as described here.
+/**
+ * The nouns: what a board is made of. Saved to disk exactly as described here.
+ * @module
+ */
+/** x, y. In the points of a line, counted from the corner of its element. */
 export type Point = [number, number];
+/** A place on the board. x and y are its top left corner. */
 export interface Box {
   x: number;
   y: number;
@@ -42,6 +47,7 @@ export interface PendingMedia {
   auto: boolean;
 }
 
+/** The kinds of Excalidraw element that a board uses. */
 export type ElType =
   | "rectangle"
   | "ellipse"
@@ -53,6 +59,7 @@ export type ElType =
   | "image"
   | "embeddable"
   | "frame";
+/** The end of an arrow, attached to a shape. */
 export interface Binding {
   elementId: string;
   focus?: number;
@@ -112,6 +119,7 @@ export interface El extends Box {
   crop?: unknown;
 }
 
+/** Do the new things in a step come one by one, or all at once? */
 export type Order = "sequence" | "together";
 /** The pointer passing over a part of the board, along a path. */
 export interface Gesture extends Slot {
@@ -122,24 +130,33 @@ export interface Slot {
   at: number;
   dur: number;
 }
+/** One drawing in a canvas. What differs from the step before it is what gets animated. */
 export interface Step {
   id: string;
+  /** The canvas it belongs to. */
   scene: string;
+  /** The caption while presenting. */
   name: string;
+  /** In ms. */
   dur: number;
   order: Order;
+  /** How far the middle of a path is pulled aside, by the id of what moves. */
   bends: Record<string, { x: number; y: number }>;
+  /** When a change happens, by element id. What is not listed follows the automatic order. */
   timing: Record<string, Slot>;
+  /** What the audience sees. null shows the whole canvas. */
   camera: Box | null;
   elements: El[];
   /** Set when a hand explains this step. Holds what it points at; the rest it does by itself. */
   pointer?: Gesture[];
 }
+/** A canvas: one diagram, told in steps. The page calls it a canvas; the saved file says scene. */
 export interface Scene {
   id: string;
   name: string;
   folder: string | null;
 }
+/** Canvases that play as one explanation. */
 export interface Folder {
   id: string;
   name: string;
@@ -150,13 +167,18 @@ export interface Take {
   dur: number;
   marks: { step: string; at: number }[];
 }
+/** Excalidraw's pictures, by file id. For ours, `dataURL` is only an address in the media folder. */
 export type Files = Record<string, { id: string } & Record<string, unknown>>;
+/** All there is. This is what `boards/main.json` holds. */
 export interface Board {
   folders: Folder[];
   scenes: Scene[];
+  /** All steps of all canvases, in the order of the canvases. */
   steps: Step[];
   files: Files;
+  /** Set once the colours suit the dark page. Older boards are moved over when they are opened. */
   look?: "dark";
+  /** Voice recordings, by the id of a canvas or folder. */
   takes?: Record<string, Take>;
 }
 
@@ -201,6 +223,7 @@ export interface Draft {
   to?: string;
   points?: Point[];
 }
+/** Changes to one step, as an agent describes them. */
 export interface Edits {
   create?: Draft[];
   update?: (Partial<Omit<Draft, "type">> & { id: string })[];

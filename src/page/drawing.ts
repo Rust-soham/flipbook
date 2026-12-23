@@ -1,5 +1,8 @@
-// Small helpers between our board and Excalidraw. Our elements are plain data; Excalidraw's own types only appear here
-// and where its functions are called.
+/**
+ * Small helpers between our board and Excalidraw. Our elements are plain data; Excalidraw's own types only appear here
+ * and where its functions are called.
+ * @module
+ */
 import { CaptureUpdateAction, getCommonBounds } from "@excalidraw/excalidraw";
 import type { OrderedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type {
@@ -12,8 +15,11 @@ import { live } from "../domain/anim.ts";
 import { LIGHT } from "../domain/colour.ts";
 import type { Box, El, Files, Step, View } from "../domain/model.ts";
 
+/** The canvas in the page, as Excalidraw lets us use it. */
 export type Excali = ExcalidrawImperativeAPI;
+/** The colour of the page. */
 export const PAGE = "#14161c",
+  /** What a new Excalidraw canvas starts with. */
   LOOK = {
     viewBackgroundColor: PAGE,
     currentItemStrokeColor: LIGHT,
@@ -21,9 +27,13 @@ export const PAGE = "#14161c",
   } as const;
 
 /* the same things, seen as Excalidraw's types and as ours */
+/** Our elements, as Excalidraw's type. */
 export const toExcalidraw = (els: El[]) => els as unknown as OrderedExcalidrawElement[];
+/** Excalidraw's elements, as our type. */
 export const fromExcalidraw = (els: readonly unknown[]) => els as El[];
+/** Our pictures, as Excalidraw's type. */
 export const toFiles = (files: Files) => files as unknown as BinaryFiles;
+/** Give the canvas the pictures its elements refer to. */
 export const addFiles = (api: Excali, files: Files) =>
   api.addFiles(Object.values(files) as unknown as BinaryFileData[]);
 
@@ -52,13 +62,16 @@ export const show = (api: Excali, els: El[], appState?: Partial<AppState>) =>
   });
 const zoomAndScroll = (v: View) =>
   ({ zoom: { value: v.z }, scrollX: v.x, scrollY: v.y }) as Pick<AppState, "zoom" | "scrollX" | "scrollY">;
+/** Move the canvas to a view. */
 export const lookAt = (api: Excali, v: View) =>
   api.updateScene({ appState: zoomAndScroll(v), captureUpdate: CaptureUpdateAction.NEVER });
+/** The view the canvas has now. */
 export const viewOf = (s: Pick<AppState, "zoom" | "scrollX" | "scrollY">): View => ({
   x: s.scrollX,
   y: s.scrollY,
   z: s.zoom.value,
 });
+/** Select these elements on the canvas. */
 export const select = (api: Excali, ids: string[]) =>
   api.updateScene({
     appState: { selectedElementIds: Object.fromEntries(ids.map((id) => [id, true as const])) },
@@ -67,7 +80,9 @@ export const select = (api: Excali, ids: string[]) =>
 
 /** left, top, right, bottom */
 type Bounds = [number, number, number, number];
+/** The edges of a drawing, as Excalidraw measures them: with the bulge of curves. */
 export const bounds = (els: El[]): Bounds => [...getCommonBounds(toExcalidraw(els))];
+/** The edges of everything in these steps together. null when they are empty. */
 export const boundsOf = (steps: Step[]) => {
   const all = steps.flatMap((s) => live(s.elements));
   return all.length ? bounds(all) : null;
@@ -102,4 +117,5 @@ export const clock = (ms: number) =>
   `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 /** The element the drawing lives in. */
 export const canvasEl = () => document.querySelector<HTMLElement>(".canvas")!;
+/** Wait this many ms. */
 export const pause = (ms = 0) => new Promise((done) => setTimeout(done, ms));

@@ -1,4 +1,7 @@
-// The screen that steps are played on: a painted canvas, with GIFs, videos and sites laid over it.
+/**
+ * The screen that steps are played on: a painted canvas, with GIFs, videos and sites laid over it.
+ * @module
+ */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { El, View } from "../domain/model.ts";
 import type { Pointer } from "../domain/pointer.ts";
@@ -13,6 +16,7 @@ import { graphicsCard, WebGpu } from "./webgpu.ts";
 const FINE = 2,
   SLOW = 22,
   HALF_SECOND = 30;
+/** What the player can do with the screen. */
 export interface Screen {
   size: () => [number, number];
   /** Put a moment on screen. False when it is worth showing again, to sharpen it. */
@@ -25,6 +29,7 @@ const isEmbed = (p: Pose) => p.el.type === "embeddable";
 const cornerOf = (e: El) =>
   e.roundness ? Math.min(e.roundness.value ?? 32, Math.min(e.width, e.height) / 4) : 0;
 
+/** The screen itself. Calls `onReady` once it knows how it will paint. */
 export function Film({ onReady }: { onReady: (screen: Screen) => void }) {
   const box = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),

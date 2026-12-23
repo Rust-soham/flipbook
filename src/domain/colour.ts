@@ -1,8 +1,13 @@
-// How ink and fills behave on a dark page.
+/**
+ * How ink and fills behave on a dark page.
+ * @module
+ */
 import { SHAPES } from "./shapes.ts";
 import type { El } from "./model.ts";
 
+/** Plain ink on the dark page. */
 export const LIGHT = "#e8eaf0",
+  /** Plain ink on a bright fill. Also what Excalidraw itself starts with. */
   DARK = "#1e1e1e";
 const filled = (e: El) =>
   e.backgroundColor !== "transparent" && (e.opacity ?? 100) > 0 && SHAPES.includes(e.type);
@@ -14,7 +19,10 @@ const bright = ({ backgroundColor: c, opacity = 100 }: El) => {
 };
 /**
  * Plain ink picks its own shade: dark on a bright fill, light everywhere else. Only the two default inks
- * are touched, so a colour someone chose stays. Returns new versions of the elements that have to change.
+ * are touched, so a colour someone chose stays.
+ *
+ * @param mark Supplies the random number that marks each new version.
+ * @returns New versions of the elements that have to change, and only those.
  */
 export const inked = (elements: El[], mark: () => number): El[] => {
   const all = new Map(elements.map((e) => [e.id, e])),
@@ -60,6 +68,7 @@ const NIGHTLINE: Record<string, string> = {
   "#adb5bd": "#596275",
   "#ced4da": "#4b5466",
 };
+/** Move a drawing made for a white page to the dark one. Colours it does not know stay. */
 export const recolor = (elements: El[]): El[] =>
   elements.map((e) => ({
     ...e,

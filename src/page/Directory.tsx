@@ -1,3 +1,7 @@
+/**
+ * The sidebar: canvases and folders, to open, rename, sort, play and delete.
+ * @module
+ */
 import { useState, type DragEvent, type KeyboardEvent } from "react";
 import type { Board, Folder, Scene } from "../domain/model.ts";
 import { frameOf } from "./drawing.ts";

@@ -1,3 +1,7 @@
+/**
+ * Playing steps: the clock, the camera, the voice, and the controls around them.
+ * @module
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CUT, fitView, mixView, reel, schedule, type Plan } from "../domain/anim.ts";
 import { pointer } from "../domain/pointer.ts";

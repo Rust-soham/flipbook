@@ -1,4 +1,7 @@
-// What is on screen at one moment of a step. Pure: it says where everything is and how far along, never how to paint it.
+/**
+ * What is on screen at one moment of a step. Pure: it says where everything is and how far along, never how to paint it.
+ * @module
+ */
 import { cl, glide, lerp, linear, live, mixColor, schedule, type Plan } from "./anim.ts";
 import type { El, Point, Step } from "./model.ts";
 

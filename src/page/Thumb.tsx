@@ -1,3 +1,7 @@
+/**
+ * Small pictures of steps, for the strip and the sidebar.
+ * @module
+ */
 import { memo, useEffect, useRef } from "react";
 import { exportToSvg } from "@excalidraw/excalidraw";
 import { live } from "../domain/anim.ts";

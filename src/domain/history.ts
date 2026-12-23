@@ -1,4 +1,7 @@
-// What events say about going back.
+/**
+ * What events say about going back.
+ * @module
+ */
 import { evolve } from "./evolve.ts";
 import type { Batch, Event, Undo } from "./language.ts";
 import type { Board, Removed } from "./model.ts";

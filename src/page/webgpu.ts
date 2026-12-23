@@ -1,5 +1,8 @@
-// Paints on the graphics card. Every shape becomes triangles once and stays on the card; a frame then only sends where
-// each one is and its colour. Shapes that are changing are cut into triangles again as they change.
+/**
+ * Paints on the graphics card. Every shape becomes triangles once and stays on the card; a frame then only sends where
+ * each one is and its colour. Shapes that are changing are cut into triangles again as they change.
+ * @module
+ */
 import type { Point, View } from "../domain/model.ts";
 import { PAGE } from "./drawing.ts";
 import { EDGE, startOf, type Look, type Matrix, type Surface } from "./painter.ts";
@@ -64,6 +67,7 @@ const open = async () => {
   });
   return device;
 };
+/** The graphics card to paint with, or null when there is none worth using. Opened once. */
 export const graphicsCard = () => (card ??= open().catch(() => null));
 
 /** What each kind of paint does, and what it does to the stencil: the card's scratch paper for "inside or outside". */
@@ -295,9 +299,13 @@ interface Draw {
   item: number;
   group?: GPUBindGroup;
 }
+/** A Surface on the graphics card. */
 export class WebGpu implements Surface {
+  /** The card. */
   readonly device: GPUDevice;
+  /** The canvas it paints on. */
   readonly context: GPUCanvasContext;
+  /** The programs on the card, one per kind of paint. */
   readonly pipes: Pipelines;
   #sampler: GPUSampler;
   #view: GPUBuffer;

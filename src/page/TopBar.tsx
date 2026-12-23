@@ -1,3 +1,7 @@
+/**
+ * The bar for a whole canvas: its name, playing, presenting and export.
+ * @module
+ */
 import { useState } from "react";
 import type { Folder, Scene } from "../domain/model.ts";
 

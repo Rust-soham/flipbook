@@ -1,4 +1,7 @@
-// GIFs, videos and live embeds on the board. Excalidraw positions them over its canvas; we decide what is inside.
+/**
+ * GIFs, videos and live embeds on the board. Excalidraw positions them over its canvas; we decide what is inside.
+ * @module
+ */
 import { useEffect, useRef } from "react";
 import { CaptureUpdateAction } from "@excalidraw/excalidraw";
 import { nonce, raw, uid } from "../domain/shapes.ts";
@@ -13,6 +16,7 @@ export const trust = (steps: Step[]) => {
     for (const e of s.elements)
       if (e.type === "embeddable" && e.customData?.embed && e.link) LINKS.add(e.link);
 };
+/** Excalidraw asks this about every link it is about to show. */
 export const validate = (link: string) => LINKS.has(link);
 const own = (v: string | null | undefined): v is string =>
   typeof v === "string" && /^\/api\/media\/[\w.-]+$/.test(v);
@@ -22,7 +26,9 @@ export const mediaOf = (e: Pick<El, "customData">): Media | undefined => {
   return m && "kind" in m ? m : undefined;
 };
 type Drawable = Pick<El, "id" | "customData">;
+/** Media as it looks while editing: still, until someone presses play. */
 export const editingEmbed = (e: Drawable) => <Embed m={mediaOf(e)} id={e.id} playing={false} />;
+/** Media as it looks while presenting: videos start by themselves. */
 export const playingEmbed = (e: Drawable) => <Embed m={mediaOf(e)} id={e.id} playing />;
 
 function Embed({ m, id, playing }: { m: Media | undefined; id: string; playing: boolean }) {
@@ -78,6 +84,7 @@ export const mediaLink = (text: string | undefined) => {
     ? u.href
     : null;
 };
+/** Is this a GIF or a video? */
 export const isMedia = (f: File) => /^(image\/gif|video\/)/.test(f.type);
 const save = async (blob: Blob) => `/api/media/${await upload(blob)}`;
 /** Uploads a GIF or video, with a picture of a video to show before it plays. */

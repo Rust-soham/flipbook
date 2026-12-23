@@ -1,4 +1,7 @@
-// One process: serves the page, holds the board, and relays live edits between the browser and agents.
+/**
+ * One process: serves the page, holds the board, and relays live edits between the browser and agents.
+ * @module
+ */
 import fs from "node:fs";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";

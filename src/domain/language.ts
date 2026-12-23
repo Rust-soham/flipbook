@@ -1,7 +1,10 @@
-// The verbs: everything that can be asked of a board, and everything that can happen to it. Only data, no behaviour.
-//   Command: a wish. decide() turns it into events, or refuses it.
-//   Event:   a fact. evolve() turns a board into the next one.
-// Who carries them out (the server, the page, a script) is not known here.
+/**
+ * The verbs: everything that can be asked of a board, and everything that can happen to it. Only data, no behaviour.
+ *   Command: a wish. decide() turns it into events, or refuses it.
+ *   Event:   a fact. evolve() turns a board into the next one.
+ * Who carries them out (the server, the page, a script) is not known here.
+ * @module
+ */
 import type { Box, Edits, El, Files, Folder, Patch, Removed, Scene, Slot, Step, Take } from "./model.ts";
 
 /** What a caller may say about a new or existing step. */
@@ -22,6 +25,7 @@ export interface SceneOptions {
   index?: number;
 }
 
+/** Everything that can be asked of a board. */
 export type Command =
   /** Put these elements in a step, and in later steps that still showed the old ones. */
   | { type: "draw"; stepId: string; elements: El[] }
@@ -47,6 +51,7 @@ export type Command =
   /** Undo what an agent did, except where someone has worked since. */
   | { type: "take-back"; batch: Batch };
 
+/** Everything that can happen to a board. */
 export type Event =
   | ({ type: "drawn" } & Patch)
   /** Plain ink changed shade to stay readable. Follows from a drawing; nobody asked for it. */
