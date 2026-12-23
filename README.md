@@ -94,3 +94,7 @@ Everything is strict TypeScript. Node runs it directly, so there is no build ste
 them through WebGPU (`webgpu.ts`), or on an ordinary canvas (`canvas2d.ts`) when the browser offers no graphics card.
 Videos and agents' pictures always use the ordinary canvas. Excalidraw still draws every shape, once, in `shapes.ts`;
 that is why playing looks the same as editing.
+
+## License
+
+[MIT](LICENSE)
