@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { build } from "../src/server/script.ts";
+import { schedule } from "../src/domain/anim.ts";
 import { check } from "../src/domain/check.ts";
 import { fitView, mixView, reel } from "../src/domain/anim.ts";
 import type { Edits } from "../src/domain/model.ts";
@@ -199,4 +200,20 @@ test("a picture is part of the drawing: it is fetched first, keeps its shape, an
   assert.deepEqual(s.camera, { x: 10, y: 20, width: 300, height: 200 });
   assert.equal(Math.round(s.timing.late.at * s.dur), 3000);
   assert.deepEqual(check(s), []);
+});
+
+test("new words in a box appear at the time the script says", () => {
+  const w = new World();
+  const { api: a, finish } = build(structuredClone(w.board));
+  a.canvas("A");
+  a.step("1");
+  const cash = a.box("$100", { at: [0, 0], w: 140, h: 64, id: "cash" });
+  a.step("2");
+  a.wait(1);
+  a.circle("x", { at: [400, 0], w: 90, h: 90 });
+  a.set(cash, { text: "$40" });
+  w.do({ type: "run-script", ops: finish() });
+  const [before, after] = w.board.steps.slice(-2);
+  const label = schedule(before.elements, after).tracks.find((k) => k.kind === "move")!;
+  assert.ok(label.at > 0.4, `it changes at ${label.at}`);
 });

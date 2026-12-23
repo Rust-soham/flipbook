@@ -1,12 +1,18 @@
-// Pure animation core: given two steps and a time 0..1, return the elements to show.
-// An animation is never authored directly. It is the difference between two drawings.
+/**
+ * Pure animation core: given two steps and a time 0..1, return the elements to show.
+ * An animation is never authored directly. It is the difference between two drawings.
+ * @module
+ */
 import type { Box, El, Point, Step, View } from "./model.ts";
 
+/** Keep a number between 0 and 1. */
 export const cl = (v: number) => Math.max(0, Math.min(1, v));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 /** Starts and lands without a jolt: the smoothest way to get from one place to another (minimum jerk). */
 export const glide = (t: number) => t * t * t * (t * (6 * t - 15) + 10);
+/** The value a fraction `t` of the way from `a` to `b`. */
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** The elements that are not deleted. Excalidraw keeps deleted ones around, marked. */
 export const live = (els: El[]) => els.filter((e) => !e.isDeleted);
 
 const parse = (c: string | undefined) => {
@@ -16,6 +22,10 @@ const parse = (c: string | undefined) => {
   if (h.length < 6) h = [...h].map((x) => x + x).join("");
   return [0, 2, 4, 6].map((i) => (h.length > i ? parseInt(h.slice(i, i + 2), 16) : 255));
 };
+/**
+ * The colour a fraction `t` of the way from `a` to `b`. A colour it cannot read switches halfway;
+ * "transparent" fades.
+ */
 export const mixColor = (a: string, b: string, t: number) => {
   if (a === b || t >= 1) return b;
   if (t <= 0) return a;
@@ -55,6 +65,7 @@ export const cutPoints = (pts: Point[], t: number) => {
   }
   return out;
 };
+/** Is it made of points, rather than being a box? */
 export const linear = (e: El) => e.type === "arrow" || e.type === "line" || e.type === "freedraw";
 const IGNORE = new Set<string>([
   "version",
@@ -121,6 +132,7 @@ export const diff = (prev: El[], next: El[]) => {
   const changed = [...N.values()].filter((e) => P.has(e.id) && !same(P.get(e.id)!, e));
   return { P, N, added, removed, changed };
 };
+/** The shapes that end up somewhere else in the next step, with both versions. These get a trail to bend. */
 export const moved = (prev: El[], next: El[]) => {
   const { P, changed } = diff(prev, next);
   return changed
@@ -146,6 +158,7 @@ export interface Track {
   custom: boolean;
   text: string;
 }
+/** Everything that changes in a step, and when. */
 export interface Plan extends ReturnType<typeof diff> {
   tracks: Track[];
   /** How far along an element is, 0 to 1, at a moment of the step. */
@@ -156,6 +169,8 @@ export interface Plan extends ReturnType<typeof diff> {
  * When each change happens, as fractions of the step. Every change is one track: something arriving
  * ("in"), changing ("move") or leaving ("out"). Labels ride with their shape, and arrows with the shape
  * they are attached to. step.timing[id] = {at, dur} overrides the automatic order.
+ *
+ * @param prev The drawing this step starts from: the one before it, or nothing at the start of a canvas.
  */
 export const schedule = (prev: El[], step: Step): Plan => {
   const d = diff(prev, step.elements),
@@ -188,7 +203,8 @@ export const schedule = (prev: El[], step: Step): Plan => {
     const roots = list.filter((e: El) => owner.get(e.id) === e.id);
     roots.forEach((e: El, i: number) => {
       let [at, dur] = slot(i, roots.length);
-      const c = step.timing?.[e.id];
+      // when only the words in a box change, the box's own time still counts
+      const c = step.timing?.[e.id] ?? step.timing?.[e.containerId ?? ""];
       if (c) {
         at = Math.max(0, Math.min(0.98, c.at));
         dur = Math.max(0.02, Math.min(1 - at, c.dur));
@@ -230,7 +246,12 @@ export const schedule = (prev: El[], step: Step): Plan => {
 };
 
 /* ---- camera and clock, shared by the player and the video export ---- */
-/** The zoom and scroll that show a box in a window, leaving room for the caption. */
+/**
+ * The zoom and scroll that show a box in a window, leaving room for the caption.
+ *
+ * @param W Width of the window, in px.
+ * @param H Height of the window, in px.
+ */
 export const fitView = (b: Box, W: number, H: number): View => {
   const k = Math.min(W / 1920, H / 1080),
     z = Math.min(
@@ -281,6 +302,7 @@ export const mixView = (a: View, b: View, t: number, W: number, H: number): View
     [r, s] = c(b);
   return { z, x: W / 2 / z - lerp(p, r, k), y: H / 2 / z - lerp(q, s, k) };
 };
+/** How long the old drawing takes to fade out when a new canvas starts, in ms. */
 export const CUT = 450;
 /** How long the camera takes, in ms: longer trips get more time, so they never blur past. */
 const travel = (from: Box, to: Box) => {
@@ -308,7 +330,11 @@ export interface Shot {
   /** Time to read the caption afterwards. */
   rest: number;
 }
-/** Everything the player needs to know about each step: where the camera goes and how long it all takes. */
+/**
+ * Everything the player needs to know about each step: where the camera goes and how long it all takes.
+ *
+ * @param boxes The box around each canvas, by canvas id. The camera shows it when a step has none of its own.
+ */
 export const reel = (list: Step[], boxes: Record<string, Box>): Shot[] =>
   list.map((s, i) => {
     const p = list[i - 1],
