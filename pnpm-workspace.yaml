@@ -1,0 +1,4 @@
+# These two download or set up their own program when they are installed.
+allowBuilds:
+  electron: true
+  esbuild: true

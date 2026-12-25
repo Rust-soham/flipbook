@@ -4,27 +4,21 @@
  */
 import vm from "node:vm";
 import { messageOf } from "../domain/problem.ts";
-import type { Board, Picture } from "../domain/model.ts";
-import type { SandboxResult } from "./run-script.ts";
-import type { Stamp } from "../domain/stamp.ts";
+import type { Board } from "../domain/model.ts";
+import type { Answer, Job } from "./runner.ts";
 import { build } from "./script.ts";
 
 const show = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
 
 let input = "";
 for await (const chunk of process.stdin) input += chunk;
-const { doc, code, stamps, pictures } = JSON.parse(input) as {
-  doc: Board;
-  code: string;
-  stamps: Record<string, Stamp>;
-  pictures: Record<string, Picture>;
-};
+const { doc, code, stamps, pictures } = JSON.parse(input) as Job;
 const logs: string[] = [];
-let out: SandboxResult,
+let out: Answer,
   needs = new Set<string>(),
   wants = new Set<string>();
 try {
-  const built = build(doc, stamps, pictures),
+  const built = build(doc as Board, stamps, pictures),
     { api, finish } = built;
   ({ needs, wants } = built);
   const log = (...a: unknown[]) => {

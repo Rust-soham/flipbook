@@ -12,6 +12,7 @@ import { receive, serve } from "./media.ts";
 import { Pages } from "./pages.ts";
 import { ROOT } from "./root.ts";
 import { makeRoutes } from "./routes.ts";
+import { nodeRunner } from "./runner-node.ts";
 import { Store } from "./store.ts";
 
 const PORT = Number(process.env.PORT || 3220),
@@ -26,7 +27,7 @@ const buildId = () => {
 
 const store = new Store(path.resolve(process.env.BOARD || path.join(ROOT, "boards/main.json"))),
   pages = new Pages(buildId()),
-  { routes, summary } = makeRoutes(store, pages);
+  { routes, summary } = makeRoutes(store, pages, await nodeRunner());
 
 for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, () => {

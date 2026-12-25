@@ -3,3 +3,4 @@ boards
 public
 package-lock.json
 *.md
+pnpm-lock.yaml

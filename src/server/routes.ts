@@ -20,6 +20,7 @@ import { newsOf } from "./news.ts";
 import type { Pages } from "./pages.ts";
 import { Library } from "./library.ts";
 import { runScript } from "./run-script.ts";
+import type { Runner } from "./runner.ts";
 import type { Store } from "./store.ts";
 
 type Routes = { [P in keyof Api]: (body: Input<P>) => Output<P> | Promise<Output<P>> };
@@ -37,7 +38,7 @@ const OK = { ok: true } as const;
  * whole board
  * without its drawings, and where the person is.
  */
-export const makeRoutes = (store: Store, pages: Pages) => {
+export const makeRoutes = (store: Store, pages: Pages, runner: Runner) => {
   const library = new Library(path.join(path.dirname(store.file), "library"));
   const batches: (Batch & { id: string; touched: Set<string> })[] = [],
     removed = new Map<string, Removed>();
@@ -285,7 +286,7 @@ export const makeRoutes = (store: Store, pages: Pages) => {
     },
     "agent/run": async (b) => {
       const started = performance.now(),
-        { ops, logs, files } = await runScript(store.board, b.code, library, store.media);
+        { ops, logs, files } = await runScript(runner, store.board, b.code, library, store.media);
       await resolvePending(
         ops.flatMap((o) => (o.op === "edit" ? o.elements : o.op === "step" ? o.step.elements : [])),
       );

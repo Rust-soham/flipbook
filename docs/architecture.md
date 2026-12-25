@@ -9,7 +9,7 @@ Every picture here is an Excalidraw drawing. Open the PNG at [excalidraw.com](ht
 - **The server** (`src/server/main.ts`) is one Node process. It serves the page, holds the board in memory and writes it to `boards/main.json`. It only answers this computer.
 - **The page** (`src/page`) sends edits as small requests and hears about other changes over one open connection (server-sent events). `session.ts` keeps the canvas and the server the same.
 - **Agents** start `mcp.ts`, a thin layer that turns tool calls into requests to the same server.
-- **Scripts** from agents run in a separate process that cannot use files, the network or other programs (`run-script.ts`, `sandbox.ts`).
+- **Scripts** from agents run in a separate process that cannot use files, the network or other programs (`runner-node.ts`, `sandbox.ts`). The rest of the app only knows the `Runner` type in `runner.ts`, so another host can bring its own.
 - **Links** are fetched through `fetch-safe.ts`, which refuses addresses on this computer or its network.
 
 Agents cannot see, and the server cannot draw. For a picture (`look`) or a Mermaid diagram, the server asks an open page (`pages.ts`, answered in `answer.ts`).

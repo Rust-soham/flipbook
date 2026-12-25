@@ -17,6 +17,7 @@
     "@excalidraw/excalidraw": "^0.18.0",
     "@excalidraw/mermaid-to-excalidraw": "^3.6.0",
     "@modelcontextprotocol/sdk": "^1.13.3",
+    "esbuild": "^0.21.5",
     "fractional-indexing": "3.2.0",
     "mediabunny": "^1.66.8",
     "perfect-freehand": "^1.2.0",
@@ -38,5 +39,6 @@
   "engines": {
     "node": ">=22.18"
   },
-  "description": "A live Excalidraw board that you and a coding agent draw, animate and present on together"
+  "description": "A live Excalidraw board that you and a coding agent draw, animate and present on together",
+  "packageManager": "pnpm@12.30.1"
 }
