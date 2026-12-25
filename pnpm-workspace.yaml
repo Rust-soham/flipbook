@@ -1,3 +1,9 @@
 # This one sets up its own program when it is installed.
 allowBuilds:
   esbuild: true
+# Safer versions of what Excalidraw brings along. npm reads the same list from package.json.
+overrides:
+  nanoid@3: ^3.3.18
+  nanoid@4: ^5.1.16
+  nanoid@5: ^5.1.16
+  lodash-es: ^4.18.1

@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-const U = process.env.FLIPBOOK_URL || "http://localhost:3220", here = import.meta.dirname, [cmd, a, b, c] = process.argv.slice(2);
+const U = process.env.FLIPBOOK_URL || `http://127.0.0.1:${process.env.PORT || 3220}`, here = import.meta.dirname, [cmd, a, b, c] = process.argv.slice(2);
 const call = async (p, body, raw) => {
   const r = await fetch(`${U}/api/${p}`, body === undefined ? {} : { method: "POST", headers: raw ? {} : { "content-type": "application/json" }, body: raw ? body : JSON.stringify(body) }).catch(() => { throw new Error(`No board at ${U}. Start it with "npm start" in the Flipbook folder.`); });
   const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;

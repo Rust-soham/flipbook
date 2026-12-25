@@ -2,7 +2,7 @@
 //   node examples/transformer.mjs            (FLIPBOOK_URL to use another port)
 import { recolor } from "../src/domain/colour.ts";
 import { agentChanges, uid } from "../src/domain/shapes.ts";
-const URL_ = process.env.FLIPBOOK_URL || "http://127.0.0.1:3220";
+const URL_ = process.env.FLIPBOOK_URL || `http://127.0.0.1:${process.env.PORT || 3220}`;
 const BLUE = "#a5d8ff", GREEN = "#b2f2bb", YEL = "#ffec99", PINK = "#fcc2d7", VIO = "#d0bfff", GREY = "#e9ecef", MUTE = "#868e96", NONE = "transparent";
 const folder = { id: uid(), name: "How transformers work" }, scenes = [], steps = [];
 let st, clock, busy, together = false, n = 0; // times are written in seconds, then stored as fractions of the step

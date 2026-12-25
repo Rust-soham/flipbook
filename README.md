@@ -16,12 +16,38 @@ Like a sheet of paper on the table, anyone can pick up the pen:
 
 There is no separate editor for people and no export to send back and forth. Everything an agent draws is an ordinary shape that you can grab, and you can undo what an agent did in one click.
 
-You need [Node.js](https://nodejs.org) 22.18 or newer.
+## Start
+
+You need [Node.js](https://nodejs.org) 22.18 or newer, on Linux, macOS or Windows.
 
     git clone https://github.com/Rust-soham/excalidraw-flipbook
     cd excalidraw-flipbook
-    pnpm install
-    pnpm start       # http://localhost:3220 (this computer only)
+    npm install      # or pnpm install
+    npm start        # http://localhost:3220 (this computer only)
+
+Open the page: a small board shows you around. Flipbook is made for a computer screen, not a phone.
+
+## Connect your agent
+
+Keep Flipbook running, and run one of these in its folder. Any agent that can use MCP tools works.
+
+**Claude Code**
+
+    claude mcp add --scope user flipbook -- node "$PWD/mcp.mjs"
+
+**Codex**
+
+    codex mcp add flipbook -- node "$PWD/mcp.mjs"
+
+**Cursor and others:** add this to the agent's MCP settings (for Cursor, `~/.cursor/mcp.json`), with the full path to your folder:
+
+    { "mcpServers": { "flipbook": { "command": "node", "args": ["/path/to/excalidraw-flipbook/mcp.mjs"] } } }
+
+Start a new session, open the board next to it, and ask for something like *"Explain on Flipbook, step by step, what happens when I open a web page."*
+
+In the Windows command prompt, write `"%cd%\mcp.mjs"` instead of `"$PWD/mcp.mjs"`.
+
+## Use it
 
 **You:** draw, press **New step**, change the drawing. Moved things glide, recoloured things morph, new arrows draw themselves, deleted things fade. Drag the dot on a dashed trail to curve a path. **Present** steps forward on a click or the right arrow key.
 
@@ -37,13 +63,9 @@ You need [Node.js](https://nodejs.org) 22.18 or newer.
 
 **Follow agent:** shows what an agent draws as it draws it.
 
-`node examples/transformer.mjs` adds a 10-canvas example, "How transformers work".
+`node examples/transformer.mjs` adds to your open board a 10-canvas example, "How transformers work".
 
-**Agent:** register the MCP server, with the app running:
-
-    claude mcp add flipbook -- node "$PWD/mcp.mjs"
-
-The board is saved in `boards/main.json`. Use `BOARD=boards/other.json pnpm start` for another one.
+The board is saved in `boards/main.json`. Use `BOARD=boards/other.json npm start` for another one, and `PORT=3221` for another port (agents and the example scripts read it too).
 
 ## How it is built
 
@@ -51,7 +73,7 @@ The board is saved in `boards/main.json`. Use `BOARD=boards/other.json pnpm star
 
 [The architecture](docs/architecture.md) in five drawings, made with Flipbook. `node docs/architecture/draw.mjs` puts them on your own board, animated.
 
-Everything is strict TypeScript. Node runs it directly, so there is no build step. `pnpm typecheck` and `pnpm test` check it. npm and Bun can install it too, but Node has to run it: agents' scripts are locked in by Node's permission model.
+Everything is strict TypeScript. Node runs it directly, so there is no build step. `npm run typecheck` and `npm test` check it. Bun can install it too, but Node has to run it: agents' scripts are locked in by Node's permission model.
 
 ## A skill for making stories
 

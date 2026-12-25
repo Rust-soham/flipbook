@@ -4,3 +4,4 @@ public
 package-lock.json
 *.md
 pnpm-lock.yaml
+src/server/starter.json

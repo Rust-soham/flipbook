@@ -10,7 +10,7 @@ import type { BoardSummary, Input, Output, Path } from "../wire/api.ts";
 import { messageOf, Problem } from "../domain/problem.ts";
 import { GUIDE } from "./guide.ts";
 
-const APP = process.env.FLIPBOOK_URL || "http://127.0.0.1:3220";
+const APP = process.env.FLIPBOOK_URL || `http://127.0.0.1:${process.env.PORT || 3220}`;
 /** Drawing and picturing can wait on a browser. */
 const PATIENCE = 90_000;
 
@@ -101,11 +101,11 @@ const how = {
   dur: z.number().optional().describe("ms, default 1200"),
   order: z.enum(["sequence", "together"]).optional().describe("how new things appear"),
   bends: z
-    .record(z.object({ x: z.number(), y: z.number() }))
+    .record(z.string(), z.object({ x: z.number(), y: z.number() }))
     .optional()
     .describe("element id -> how far the middle of its path bows out, in px"),
   timing: z
-    .record(z.object({ at: z.number().min(0).max(1), dur: z.number().min(0).max(1) }))
+    .record(z.string(), z.object({ at: z.number().min(0).max(1), dur: z.number().min(0).max(1) }))
     .optional()
     .describe(
       "element id -> when its change starts and how long it takes, as fractions of the step. Labels and attached arrows follow their shape. Leave out for automatic order.",

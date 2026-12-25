@@ -8,7 +8,9 @@ import type { Board, Step } from "../domain/model.ts";
 import { newBoard, upgrade } from "../domain/normal.ts";
 import { random } from "../domain/shapes.ts";
 
-const SAVE_AFTER = 300;
+const SAVE_AFTER = 300,
+  /** What a new user sees: how it works and how to connect an agent. Made by scripts/starter.mjs. */
+  STARTER = path.join(import.meta.dirname, "starter.json");
 
 const joined = (before: string, list: Buffer[], after: string) => {
   const comma = Buffer.from(",");
@@ -35,9 +37,8 @@ export class Store {
     this.file = file;
     this.media = path.join(path.dirname(file), "media");
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    this.#board = fs.existsSync(file)
-      ? upgrade(JSON.parse(fs.readFileSync(file, "utf8")), random)
-      : newBoard(random);
+    const from = [file, STARTER].find((f) => fs.existsSync(f));
+    this.#board = from ? upgrade(JSON.parse(fs.readFileSync(from, "utf8")), random) : newBoard(random);
   }
   /** The board as it is now. */
   get board() {

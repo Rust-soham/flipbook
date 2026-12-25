@@ -1,5 +1,5 @@
 // How Flipbook is built, drawn with Flipbook. Adds a folder to the running board, to play or to edit:
-//   node docs/architecture/draw.mjs            (FLIPBOOK_URL to use another port)
+//   node docs/architecture/draw.mjs            (PORT to use another port)
 // The pictures beside this file are the last step of each canvas. They are also Excalidraw files: open one at excalidraw.com.
 
 /** This function's source is sent to the board as a script, so it only uses the drawing language (src/server/guide.ts). */
@@ -114,7 +114,7 @@ const drawing = () => {
 };
 
 
-const reply = await fetch(`${process.env.FLIPBOOK_URL || "http://127.0.0.1:3220"}/api/agent/run`, {
+const reply = await fetch(`${process.env.FLIPBOOK_URL || `http://127.0.0.1:${process.env.PORT || 3220}`}/api/agent/run`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ code: `(${drawing})()`, note: "drew how Flipbook is built" }),
