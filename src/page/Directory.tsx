@@ -2,7 +2,7 @@
  * The sidebar: canvases and folders, to open, rename, sort, play and delete.
  * @module
  */
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { Board, Folder, Scene } from "../domain/model.ts";
 import { canvasesUnder, foldersIn, pathOf } from "../domain/queries.ts";
 import { frameOf } from "./drawing.ts";
@@ -17,6 +17,7 @@ import {
   ScribbleIcon,
 } from "./icons.tsx";
 import { Thumb } from "./Thumb.tsx";
+import { useSorting } from "./useSorting.ts";
 
 /** What can be renamed here. */
 export type Named = "scene" | "folder";
@@ -43,7 +44,6 @@ interface Props {
 
 const NOTHING: never[] = [];
 const SHUT = "shut-folders";
-type Dragged = { kind: Named; id: string };
 
 /** What a + offers. It hangs from the button that opened it. */
 function NewMenu({
@@ -128,9 +128,6 @@ export function Directory({
         return {};
       }
     }),
-    [drag, setDrag] = useState<Dragged | null>(null),
-    /** Where the dragged thing would land. "before x" is the gap above a folder. */
-    [over, setOver] = useState<string | null>(null),
     [menu, setMenu] = useState<{ into: string | null; at: DOMRect } | null>(null);
   useEffect(() => localStorage.setItem(SHUT, JSON.stringify(shut)), [shut]);
   const reveal = (folder: string | null | undefined) =>
@@ -162,51 +159,19 @@ export function Directory({
       onBlur={(e) => onRename(kind, x.id, e.target.value.trim())}
     />
   );
-  const done = () => {
-    setDrag(null);
-    setOver(null);
-  };
-  const dragging = (what: Dragged) => ({
-    draggable: naming !== what.id,
-    onDragStart: (e: DragEvent) => {
-      e.stopPropagation();
-      setDrag(what);
-      e.dataTransfer.effectAllowed = "move";
-    },
-    onDragEnd: done,
+  const list = useRef<HTMLDivElement>(null),
+    line = useRef<HTMLDivElement>(null),
+    label = useRef<HTMLDivElement>(null);
+  const { held, grab } = useSorting({
+    doc,
+    list,
+    line,
+    label,
+    isShut: (id) => !!shut[id],
+    open: (id) => setShut((s) => ({ ...s, [id]: false })),
+    onDrop: ({ kind, id }, { parent, before }) =>
+      kind === "scene" ? onMove(id, { folder: parent, before }) : onMoveFolder(id, { parent, before }),
   });
-  /** `land` says where the dragged thing would go from this point, and how; null when it cannot. */
-  const target = (land: (d: Dragged, e: DragEvent) => { at: string; go: () => void } | null) => ({
-    onDragOver: (e: DragEvent) => {
-      if (!drag) return;
-      e.stopPropagation();
-      const to = land(drag, e);
-      setOver(to?.at ?? null);
-      if (to) e.preventDefault();
-    },
-    onDrop: (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (drag) land(drag, e)?.go();
-      done();
-    },
-  });
-  const into = (id: string | null) => (d: Dragged) => ({
-    at: id ?? "root",
-    go: () => {
-      if (d.kind === "scene") onMove(d.id, { folder: id, before: null });
-      else onMoveFolder(d.id, { parent: id, before: null });
-      reveal(id);
-    },
-  });
-  /** On a folder: its top edge is the gap above it, the rest is inside it. A folder never goes inside itself. */
-  const onFolderRow = (f: Folder) => (d: Dragged, e: DragEvent) => {
-    if (d.kind === "scene") return into(f.id)(d);
-    if (pathOf(doc, f.id).some((x) => x.id === d.id)) return null;
-    const { top, height } = e.currentTarget.getBoundingClientRect();
-    if (e.clientY - top > height * 0.35) return into(f.id)(d);
-    return { at: `before ${f.id}`, go: () => onMoveFolder(d.id, { parent: f.parent, before: f.id }) };
-  };
   const canvas = (s: Scene, i: number, list: Scene[]) => {
     const steps = doc.steps.filter((x) => x.scene === s.id),
       last = steps.slice(-1);
@@ -230,18 +195,10 @@ export function Directory({
     return (
       <li
         key={s.id}
-        className={`item${drag?.id === s.id ? " drag" : ""}${over === s.id ? " over" : ""}${steps.some((x) => agentOn[x.id]) ? " agent" : ""}`}
+        className={`item${held?.id === s.id ? " drag" : ""}${steps.some((x) => agentOn[x.id]) ? " agent" : ""}`}
         aria-current={s.id === scene}
-        {...dragging({ kind: "scene", id: s.id })}
-        {...target((d) =>
-          d.kind === "folder"
-            ? pathOf(doc, s.folder).some((x) => x.id === d.id)
-              ? null
-              : into(s.folder)(d)
-            : d.id === s.id
-              ? null
-              : { at: s.id, go: () => onMove(d.id, { folder: s.folder, before: s.id }) },
-        )}
+        data-row={`scene:${s.id}`}
+        onPointerDown={grab({ kind: "scene", id: s.id })}
       >
         <div
           className="open"
@@ -277,7 +234,7 @@ export function Directory({
       </li>
     );
   };
-  const list = (id: string | null) => doc.scenes.filter((s) => (s.folder ?? null) === id);
+  const canvasesIn = (id: string | null) => doc.scenes.filter((s) => (s.folder ?? null) === id);
   /** Alt and an arrow: up and down among its neighbours, right into the one above, left out of the one it is in. */
   const folderKey = (f: Folder, i: number, mates: Folder[]) => (e: KeyboardEvent) => {
     if (e.key === "F2") setNaming(f.id);
@@ -288,7 +245,10 @@ export function Directory({
     if (e.key === "ArrowUp" && i > 0) onMoveFolder(f.id, { parent, before: mates[i - 1].id });
     if (e.key === "ArrowDown" && i < mates.length - 1)
       onMoveFolder(f.id, { parent, before: mates[i + 2]?.id ?? null });
-    if (e.key === "ArrowRight" && i > 0) into(mates[i - 1].id)({ kind: "folder", id: f.id }).go();
+    if (e.key === "ArrowRight" && i > 0) {
+      onMoveFolder(f.id, { parent: mates[i - 1].id, before: null });
+      reveal(mates[i - 1].id);
+    }
     if (e.key === "ArrowLeft" && parent) {
       const inside = pathOf(doc, parent).at(-1)!,
         aunts = foldersIn(doc, inside.parent);
@@ -296,18 +256,15 @@ export function Directory({
     }
   };
   const folder = (f: Folder, i: number, mates: Folder[]) => {
-    const own = list(f.id),
+    const own = canvasesIn(f.id),
       inner = foldersIn(doc, f.id),
       all = canvasesUnder(doc, f.id),
       hid = shut[f.id],
       name = f.name || "Untitled folder",
       toggle = () => setShut({ ...shut, [f.id]: !hid });
     return (
-      <section
-        key={f.id}
-        className={`${over === f.id ? "over" : ""}${over === `before ${f.id}` ? " gap" : ""}${drag?.id === f.id ? " drag" : ""}`}
-      >
-        <div className="fold" {...dragging({ kind: "folder", id: f.id })} {...target(onFolderRow(f))}>
+      <section key={f.id} className={held?.id === f.id ? "drag" : ""}>
+        <div className="fold" data-row={`folder:${f.id}`} onPointerDown={grab({ kind: "folder", id: f.id })}>
           {naming === f.id ? (
             edit(f, "folder", "Folder name")
           ) : (
@@ -385,10 +342,17 @@ export function Directory({
         <PlusIcon />
         New
       </button>
-      <div className={`scroll${over === "root" ? " over" : ""}`} {...target(into(null))}>
-        <ul>{list(null).map(canvas)}</ul>
+      <div ref={list} className={`scroll${held?.kind === "folder" ? " folders" : ""}`}>
+        <ul>{canvasesIn(null).map(canvas)}</ul>
         {foldersIn(doc, null).map(folder)}
+        {held && <div ref={line} className="land" hidden />}
       </div>
+      {held && (
+        <div ref={label} className="held" role="status">
+          <b />
+          <span />
+        </div>
+      )}
       {menu && <NewMenu at={menu.at} onPick={pick} onClose={() => setMenu(null)} />}
     </nav>
   );

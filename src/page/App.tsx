@@ -232,8 +232,14 @@ export function App() {
           onNew={addScene}
           onFolder={addFolder}
           onRename={rename}
-          onMove={(id, to) => post("scene/set", { id, ...to }).catch(fail)}
-          onMoveFolder={(id, to) => post("folder/set", { id, ...to }).catch(fail)}
+          onMove={(id, set) => {
+            session.expect({ type: "set-canvas", id, set });
+            post("scene/set", { id, ...set }).catch(fail);
+          }}
+          onMoveFolder={(id, set) => {
+            session.expect({ type: "set-folder", id, set });
+            post("folder/set", { id, ...set }).catch(fail);
+          }}
           onDelete={drop("scene")}
           onUnfolder={(id) => post("folder/remove", { id }).catch(fail)}
           onPlay={(id) => start({ list: stepsInFolder(session.doc, id), start: 0, auto: true, takeKey: id })}
