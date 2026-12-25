@@ -18,7 +18,7 @@ const ask = async (path: string, init: RequestInit): Promise<unknown> => {
   const r = await fetch(`${APP}/api/${path}`, { ...init, signal: AbortSignal.timeout(PATIENCE) }).catch(
     () => {
       throw new Problem(
-        `Flipbook is not answering at ${APP}. Ask the user to run "npm start" in excalidraw-flipbook.`,
+        `Flipbook is not answering at ${APP}. Ask the user to run "npm start" in the Flipbook folder.`,
       );
     },
   );

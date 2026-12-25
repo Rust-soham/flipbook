@@ -1,6 +1,6 @@
 ---
 name: flipbook-story
-description: Make an animated, voiced explainer on a Flipbook board (Excalidraw), where an on-screen hand draws diagrams and marks up pictures and GIFs in time with the narration. Use when the user wants a topic explained as a Flipbook story, animated whiteboard slides, a storyboard, or a hand-drawn explainer video.
+description: Make an animated, voiced explainer on a Flipbook board, where an on-screen hand draws diagrams and marks up pictures and GIFs in time with the narration. Use when the user wants a topic explained as a Flipbook story, animated whiteboard slides, a storyboard, or a hand-drawn explainer video.
 ---
 
 # Flipbook story
@@ -16,9 +16,9 @@ curl -s -o /dev/null -w '%{http_code}\n' ${FLIPBOOK_URL:-http://localhost:3220} 
 cp -r $S/examples/short my-story       # a complete small story: read both files, then replace them
 ```
 
-Not running or not installed: `git clone https://github.com/Rust-soham/excalidraw-flipbook && cd excalidraw-flipbook && npm install && npm start` (Node 22.18+). The Python scripts need [uv](https://docs.astral.sh/uv/).
+Not running or not installed: `git clone https://github.com/Rust-soham/flipbook && cd flipbook && npm install && npm start` (Node 22.18+). The Python scripts need [uv](https://docs.astral.sh/uv/).
 
-**Read `src/server/guide.ts` in the Flipbook folder before drawing** ([online](https://raw.githubusercontent.com/Rust-soham/excalidraw-flipbook/main/src/server/guide.ts)). It is the whole drawing language, on one page. `scripts/prelude.js` adds `beat on pic ink ring swoop clear`.
+**Read `src/server/guide.ts` in the Flipbook folder before drawing** ([online](https://raw.githubusercontent.com/Rust-soham/flipbook/main/src/server/guide.ts)). It is the whole drawing language, on one page. `scripts/prelude.js` adds `beat on pic ink ring swoop clear`.
 
 ## Make it
 

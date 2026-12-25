@@ -74,6 +74,6 @@ together(() => LINES.slice(9).forEach((l, i) => say(`${i + 10}.  ${l.say}`, 60, 
 on("step", -0.3); swoop([1010, 640], [900, 548], -20); say("you are here", 1025, 620, 40, { color: RED });
 beat(); at(0); clear();
 on("free", -0.3); say("Flipbook", 80, 60, 130, { id: "name" });
-on("open", -0.3); say("github.com/Rust-soham/excalidraw-flipbook", 90, 250, 50, { color: "yellow", id: "url" });
+on("open", -0.3); say("github.com/Rust-soham/flipbook", 90, 250, 50, { color: "yellow", id: "url" });
 on("rough", -0.6); robot("me", 130, 510, 0.9); say("your turn", 380, 530, 90, { id: "turn" });
 on("pick", -0.1); ink([[840, 640], [970, 590], [1100, 650], [1260, 560], [1420, 620], [1560, 500]], { color: "yellow", width: 12, seconds: 0.9 });

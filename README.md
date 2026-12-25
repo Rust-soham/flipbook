@@ -1,10 +1,10 @@
 # Flipbook
 
-One page that you and your coding agent both draw on, live. It is a real [Excalidraw](https://excalidraw.com) board where the difference between two drawings becomes an animation.
+One page that you and your coding agent both draw on, live. Change the drawing, and the change is the animation.
 
-[![A person adds a step to the agent's drawing, drags a word, draws the next one, and plays it](docs/demo.gif)](https://github.com/Rust-soham/excalidraw-flipbook/blob/main/docs/demo.mp4)
+[![A person adds a step to the agent's drawing, drags a word, draws the next one, and plays it](docs/demo.gif)](https://github.com/Rust-soham/flipbook/blob/main/docs/demo.mp4)
 
-**[Watch the demo](https://github.com/Rust-soham/excalidraw-flipbook/blob/main/docs/demo.mp4)** (90 seconds, captions, no sound)
+**[Watch the demo](https://github.com/Rust-soham/flipbook/blob/main/docs/demo.mp4)** (90 seconds, captions, no sound)
 
 Like a sheet of paper on the table, anyone can pick up the pen:
 
@@ -20,8 +20,8 @@ There is no separate editor for people and no export to send back and forth. Eve
 
 You need [Node.js](https://nodejs.org) 22.18 or newer, on Linux, macOS or Windows.
 
-    git clone https://github.com/Rust-soham/excalidraw-flipbook
-    cd excalidraw-flipbook
+    git clone https://github.com/Rust-soham/flipbook
+    cd flipbook
     npm install      # or pnpm install
     npm start        # http://localhost:3220 (this computer only)
 
@@ -41,7 +41,7 @@ Keep Flipbook running, and run one of these in its folder. Any agent that can us
 
 **Cursor and others:** add this to the agent's MCP settings (for Cursor, `~/.cursor/mcp.json`), with the full path to your folder:
 
-    { "mcpServers": { "flipbook": { "command": "node", "args": ["/path/to/excalidraw-flipbook/mcp.mjs"] } } }
+    { "mcpServers": { "flipbook": { "command": "node", "args": ["/path/to/flipbook/mcp.mjs"] } } }
 
 Start a new session, open the board next to it, and ask for something like *"Explain on Flipbook, step by step, what happens when I open a web page."*
 
@@ -104,6 +104,10 @@ To match a recorded voice, `at(seconds)` starts the next drawing that long after
 ## Ready-made drawings
 
 Agents can place any drawing from the public [Excalidraw library](https://libraries.excalidraw.com) with `stamp("Simple Characters/Wizard")`. Packs are saved in `boards/library/` after the first use. Ink is changed to suit the dark page, and links and pictures inside a drawing are left out. `src/domain/stamp.ts` cleans a drawing, and `src/server/library.ts` finds it.
+
+## Built on
+
+The canvas and its drawing tools are [Excalidraw](https://excalidraw.com).
 
 ## License
 
