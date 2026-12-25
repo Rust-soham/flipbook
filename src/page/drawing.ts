@@ -130,5 +130,7 @@ export const clock = (ms: number) =>
   `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 /** The element the drawing lives in. */
 export const canvasEl = () => document.querySelector<HTMLElement>(".canvas")!;
+/** Wait for the next frame. A tab nobody looks at has none, so then only a moment. */
+export const frame = () => Promise.race([new Promise(requestAnimationFrame), pause(50)]);
 /** Wait this many ms. */
 export const pause = (ms = 0) => new Promise((done) => setTimeout(done, ms));

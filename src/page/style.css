@@ -378,8 +378,10 @@ input:focus-visible {
   margin: 0;
   padding: 0;
 }
+/* one height for all, so a row that is not filled in yet already has its place */
 .item {
   position: relative;
+  height: 75px;
   border-radius: 10px;
   margin-bottom: 3px;
 }
@@ -394,6 +396,7 @@ input:focus-visible {
 }
 .item .open {
   display: flex;
+  height: 100%;
   align-items: center;
   gap: 12px;
   padding: 8px;

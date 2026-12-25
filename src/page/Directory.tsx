@@ -2,9 +2,18 @@
  * The sidebar: canvases and folders, to open, rename, sort, play and delete.
  * @module
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
-import type { Board, Folder, Scene } from "../domain/model.ts";
+import {
+  startTransition,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
+import type { Board, Folder, Scene, Step } from "../domain/model.ts";
 import { canvasesUnder, foldersIn, pathOf } from "../domain/queries.ts";
+import { near, uncovered } from "./boot.ts";
 import { frameOf } from "./drawing.ts";
 import {
   CaretIcon,
@@ -43,6 +52,9 @@ interface Props {
 }
 
 const NOTHING: never[] = [];
+/** While the page opens, only the rows in sight are filled in. */
+let opening = near !== null;
+uncovered.then(() => (opening = false));
 const SHUT = "shut-folders";
 
 /** What a + offers. It hangs from the button that opened it. */
@@ -134,6 +146,15 @@ export function Directory({
     setShut((s) => ({ ...s, ...Object.fromEntries(pathOf(doc, folder).map((f) => [f.id, false])) }));
   // Whoever opened a canvas, its place in the list shows. After that the person may shut its folder again.
   useEffect(() => reveal(doc.scenes.find((s) => s.id === scene)?.folder), [scene]);
+  const [partly, setPartly] = useState(opening);
+  useEffect(() => {
+    if (partly) uncovered.then(() => startTransition(() => setPartly(false)));
+  }, []);
+  const stepsOf = useMemo(() => {
+    const by = new Map<string, Step[]>();
+    for (const s of doc.steps) by.set(s.scene, [...(by.get(s.scene) ?? []), s]);
+    return by;
+  }, [doc.steps]);
   const openMenu = (into: string | null) => (e: MouseEvent<HTMLButtonElement>) =>
     setMenu({ into, at: e.currentTarget.getBoundingClientRect() });
   const pick = (kind: Named) => {
@@ -173,7 +194,9 @@ export function Directory({
       kind === "scene" ? onMove(id, { folder: parent, before }) : onMoveFolder(id, { parent, before }),
   });
   const canvas = (s: Scene, i: number, list: Scene[]) => {
-    const steps = doc.steps.filter((x) => x.scene === s.id),
+    if (partly && s.id !== scene && !near?.has(s.id))
+      return <li key={s.id} className="item" data-row={`scene:${s.id}`} />;
+    const steps = stepsOf.get(s.id) ?? NOTHING,
       last = steps.slice(-1);
     const key = (e: KeyboardEvent) => {
       if (e.target !== e.currentTarget) return;

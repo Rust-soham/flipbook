@@ -55,7 +55,7 @@
         "/api/board?" +
         new URLSearchParams({
           step: sessionStorage.getItem("step") ?? localStorage.getItem("step") ?? "",
-          near: localStorage.getItem("near") ?? "",
+          near: sessionStorage.getItem("near") ?? localStorage.getItem("near") ?? "",
         });
       window.early = fetch(window.earlyUrl);
     </script>

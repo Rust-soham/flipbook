@@ -4,7 +4,7 @@
  * @module
  */
 import type { View } from "../domain/model.ts";
-import { pause } from "./drawing.ts";
+import { frame, pause } from "./drawing.ts";
 
 const KEY = "leaving",
   /** Lists that go back to where they were. */
@@ -14,7 +14,9 @@ const KEY = "leaving",
     ".player, .toast, .lost, .pop, .held, .land, .timing, .scrub, iframe, video, textarea, .selected-shape-actions," +
     " .popover, .Modal, .dropdown-menu, .excalidraw__embeddable-container, canvas:not(.static)",
   /** However slow something is, the page shows after this many ms. */
-  LONGEST = 4000;
+  LONGEST = 4000,
+  /** Canvases this close to the edge of the sidebar count as in sight. */
+  NEARBY = 200;
 
 interface Still {
   html: string;
@@ -31,10 +33,16 @@ export const left = ((): Still | null => {
   }
 })();
 
+/** The canvases that were in sight in the sidebar. null when that is not known. */
+export const near = ((): Set<string> | null => {
+  const ids = sessionStorage.getItem("near") ?? localStorage.getItem("near");
+  return ids ? new Set(ids.split(",")) : null;
+})();
+
 const cover = () => document.getElementById("boot");
-const inSight = (e: Element) => {
+const inSight = (e: Element, margin = 0) => {
   const r = e.getBoundingClientRect();
-  return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  return r.bottom > -margin && r.top < innerHeight + margin && r.right > 0 && r.left < innerWidth;
 };
 const stillOf = (shell: HTMLElement) => {
   const copy = shell.cloneNode(true) as HTMLElement,
@@ -44,7 +52,7 @@ const stillOf = (shell: HTMLElement) => {
     };
   for (const [e, c] of both<HTMLInputElement>("input")) c.setAttribute("value", e.value);
   // Without its font yet, a name may take another number of lines; the list must not move.
-  for (const [e, c] of both<HTMLElement>(".item, .fold, .none"))
+  for (const [e, c] of both<HTMLElement>(".fold, .none"))
     c.style.height = `${e.getBoundingClientRect().height}px`;
   for (const [e, c] of both(".thumb")) if (!inSight(e)) c.replaceChildren();
   for (const [e, c] of both<HTMLCanvasElement>("canvas.static")) {
@@ -55,6 +63,8 @@ const stillOf = (shell: HTMLElement) => {
     img.style.cssText = e.style.cssText;
     c.replaceWith(img);
   }
+  // Last, because it changes what there is to find.
+  for (const [e, c] of both(".item")) if (!inSight(e)) c.replaceChildren();
   for (const e of copy.querySelectorAll(PASSING)) e.remove();
   return copy;
 };
@@ -77,15 +87,17 @@ export const keepStill = (view: () => View | null) => {
       const text = JSON.stringify(still);
       // Where a new tab opens: always the step that is in the picture.
       if (still.step) localStorage.setItem("step", still.step);
-      for (const place of [sessionStorage, localStorage])
+      // The canvases whose pictures will be in sight, so those can come first.
+      const rows = [...shell.querySelectorAll<HTMLElement>("[data-row^='scene:']")],
+        close = rows.filter((e) => inSight(e, NEARBY)).map((e) => e.dataset.row!.slice("scene:".length));
+      for (const place of [sessionStorage, localStorage]) {
+        place.setItem("near", close.join());
         try {
           place.setItem(KEY, text);
         } catch {
           place.removeItem(KEY); // too big to keep; the outline shows instead
         }
-      // The canvases whose pictures will be in sight, so the server can send those first.
-      const near = [...shell.querySelectorAll<HTMLElement>("[data-row^='scene:']")].filter(inSight);
-      localStorage.setItem("near", near.map((e) => e.dataset.row!.slice("scene:".length)).join());
+      }
     } catch {
       // Then the next page starts without it.
     }
@@ -109,6 +121,9 @@ export const waitFor = async (work: Promise<unknown>) => {
   await work.catch(() => {});
   drawing--;
 };
+let shown = () => {};
+/** The person can see the page. What they did not have to wait for can be done now. */
+export const uncovered = new Promise<void>((done) => (shown = done));
 /** The board is on screen. Uncovers the page once the pictures in sight are drawn too. */
 export const uncover = async () => {
   const boot = cover();
@@ -116,8 +131,9 @@ export const uncover = async () => {
   for (const [q, x, y] of left?.scroll ?? []) document.querySelector(`#root ${q}`)?.scrollTo(x, y);
   const until = performance.now() + LONGEST;
   // The thumbnails first have to notice that they are in sight.
-  for (let calm = 0; calm < 3 && performance.now() < until; calm = drawing ? 0 : calm + 1) await pause(30);
+  for (let calm = 0; calm < 3 && performance.now() < until; calm = drawing ? 0 : calm + 1) await frame();
   boot.className = "done";
   await pause(160);
   boot.remove();
+  shown();
 };

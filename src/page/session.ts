@@ -20,6 +20,7 @@ import {
   boxesOf,
   canvasEl,
   copy,
+  frame,
   fromExcalidraw,
   key,
   lookAt,
@@ -35,17 +36,12 @@ import type { Show } from "./Player.tsx";
 
 /** What the server sends a page that is opening: the steps in `bare` come without their elements. */
 type FirstBoard = Board & { bare?: string[] };
-/** The board that index.html asked for, if nothing changed before we started to listen; otherwise a new one. */
+/** The board that index.html asked for, or a new one. */
 const freshBoard = async () => {
   const early = window.early;
   window.early = undefined;
-  try {
-    const res = await early,
-      now = res && (await (await fetch("/api/version")).text());
-    if (res?.ok && res.headers.get("x-version") === now) return res;
-  } catch {
-    // Ask again.
-  }
+  const res = await early?.catch(() => null);
+  if (res?.ok) return res;
   return fetch(window.earlyUrl ?? "/api/board");
 };
 declare global {
@@ -54,6 +50,13 @@ declare global {
     earlyUrl?: string;
   }
 }
+
+/** The bars take room from the canvas, so what fits is only known once they are there. */
+const barsLaidOut = async () => {
+  for (let i = 0; i < 120 && !document.querySelector("#root .top"); i++) await frame();
+  await frame();
+  await frame();
+};
 
 /** An agent's new steps, played in place. */
 export type Watch = Show & { key: string };
@@ -507,18 +510,22 @@ export class Session {
   private pulling = false;
   /** Something happened while the board was on its way, so it may already be old. */
   private missed = false;
+  /** Which version of the board came last. */
+  private version = 0;
   /** Starts following the server. Returns what stops it again. */
   connect(api: Excali) {
     this.canvas = api;
     let closed = false,
       first = true;
     this.pull = async () => {
+      this.pulling = true;
       await document.fonts.ready;
       let came: FirstBoard;
-      this.pulling = true;
       do {
         this.missed = false;
-        came = (await (await freshBoard()).json()) as FirstBoard;
+        const res = await freshBoard();
+        came = (await res.json()) as FirstBoard;
+        this.version = Number(res.headers.get("x-version"));
         if (closed) return;
       } while (this.missed);
       this.pulling = false;
@@ -530,20 +537,31 @@ export class Session {
       for (const id of Object.keys(board.files)) this.files.add(id);
       addFiles(api, board.files);
       this.load(this.cur ?? sessionStorage.getItem("step") ?? localStorage.getItem("step"));
-      // Once the bars around the canvas are laid out.
       if (first)
-        setTimeout(() => {
-          this.settleIn()
-            .then(() => this.fillAll())
-            .catch(this.screen.error);
-        }, 60);
+        barsLaidOut()
+          .then(() => this.settleIn())
+          .then(() => this.fillAll())
+          .catch(this.screen.error);
       first = false;
       this.ready = true;
+    };
+    // The board does not wait for the connection. Once that is there, we check that nothing happened in between.
+    let opened = false;
+    const begun = this.pull().catch(this.screen.error);
+    const catchUp = async () => {
+      if (!opened) {
+        opened = true;
+        const now = Number(await (await fetch("/api/version")).text());
+        await begun;
+        if (this.version >= now) return;
+      }
+      await this.settle();
+      await this.pull();
     };
     const events = new EventSource("/api/events?v=2");
     events.onopen = () => {
       this.screen.lost(false);
-      this.settle().then(this.pull).catch(this.screen.error);
+      catchUp().catch(this.screen.error);
     };
     events.onerror = () => this.screen.lost(true);
     events.onmessage = (e: MessageEvent<string>) => {
