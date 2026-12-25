@@ -6,11 +6,20 @@
 import { same } from "./anim.ts";
 import { inked } from "./colour.ts";
 import { evolve } from "./evolve.ts";
-import type { Batch, Command, Event, Fresh, Op, SceneOptions, StepOptions } from "./language.ts";
-import type { Board, El, Removed, Scene, Slot, Step } from "./model.ts";
+import type {
+  Batch,
+  Command,
+  Event,
+  FolderOptions,
+  Fresh,
+  Op,
+  SceneOptions,
+  StepOptions,
+} from "./language.ts";
+import type { Board, El, Folder, Removed, Scene, Slot, Step } from "./model.ts";
 import { blankStep, normalStep, put, tidy } from "./normal.ts";
 import { fail } from "./problem.ts";
-import { canvasOf, folderOf, stepOf, stepsIn } from "./queries.ts";
+import { canvasOf, folderOf, pathOf, stepOf, stepsIn } from "./queries.ts";
 import { agentChanges } from "./shapes.ts";
 
 const LONGEST = { canvas: 80, step: 120 };
@@ -205,15 +214,36 @@ const removeCanvas = (board: Board, id: string): Event[] => {
   return [{ type: "canvas-removed", canvas, at: board.scenes.indexOf(canvas), steps: stepsIn(board, id) }];
 };
 
+const setFolder = (board: Board, id: string, set: FolderOptions): Event[] => {
+  const folder = folderOf(board, id),
+    others = board.folders.filter((f) => f !== folder),
+    events: Event[] = [];
+  if (set.parent && pathOf(board, folderOf(board, set.parent).id).includes(folder))
+    fail("A folder cannot go inside itself.");
+  const change: Partial<Folder> = {
+    ...(set.name != null && { name: cut(set.name, LONGEST.canvas) }),
+    ...(set.parent !== undefined && { parent: set.parent || null }),
+  };
+  if (Object.keys(change).length) events.push({ type: "folder-changed", id, change });
+  if (set.before !== undefined && set.before !== id)
+    events.push({
+      type: "folder-moved",
+      id,
+      at: set.before ? others.indexOf(folderOf(board, set.before)) : others.length,
+    });
+  return events;
+};
+
 /* ---- bringing back and taking back ---- */
 const restore = (start: Board, what: Removed, fresh: Fresh): Event[] => {
   const { folders = [], scenes = [], steps = [], sceneAt = start.scenes.length, stepAt } = what;
   const s = story(start, fresh),
     taken = new Set([...start.scenes, ...start.steps].map((x) => x.id));
   for (const { id } of [...scenes, ...steps]) if (taken.has(id)) fail(`"${id}" is already on the board.`);
-  for (const folder of folders)
-    if (!start.folders.some((f) => f.id === folder.id)) s.tell({ type: "folder-added", folder });
   const known = (folder: string | null) => (s.board.folders.some((f) => f.id === folder) ? folder : null);
+  for (const folder of folders)
+    if (!known(folder.id))
+      s.tell({ type: "folder-added", folder: { ...folder, parent: known(folder.parent) } });
   scenes.forEach((c, i) =>
     s.tell({ type: "canvas-added", canvas: { ...c, folder: known(c.folder) }, at: sceneAt + i }),
   );
@@ -263,8 +293,13 @@ const takeBack = (start: Board, batch: Batch, fresh: Fresh): Event[] => {
     if (batch.touched?.has(id) || s.board.steps.length < 2) kept++;
     else s.then({ type: "remove-step", id });
   }
-  for (const id of batch.folders ?? [])
-    if (s.board.folders.some((f) => f.id === id) && !s.board.scenes.some((c) => c.folder === id))
+  // The innermost were made last, so they go first.
+  for (const id of batch.folders?.toReversed() ?? [])
+    if (
+      s.board.folders.some((f) => f.id === id) &&
+      !s.board.scenes.some((c) => c.folder === id) &&
+      !s.board.folders.some((f) => f.parent === id)
+    )
       s.then({ type: "remove-folder", id });
   s.tell({ type: "taken-back", kept });
   return s.events;
@@ -273,6 +308,7 @@ const takeBack = (start: Board, batch: Batch, fresh: Fresh): Event[] => {
 /* ---- scripts ---- */
 const refers = (o: Op) => [
   o.op === "scene" ? o.scene.folder : null,
+  o.op === "folder" ? o.folder.parent : null,
   "after" in o ? o.after : null,
   o.op === "edit" ? o.stepId : null,
   o.op === "drop" ? o.sceneId : null,
@@ -344,11 +380,18 @@ export const decide = (board: Board, c: Command, fresh: Fresh): Event[] => {
     case "remove-canvas":
       return removeCanvas(board, c.id);
     case "add-folder":
-      return [{ type: "folder-added", folder: { id: fresh.id(), name: cut(c.name, LONGEST.canvas) } }];
+      return [
+        {
+          type: "folder-added",
+          folder: {
+            id: fresh.id(),
+            name: cut(c.name, LONGEST.canvas),
+            parent: c.parent ? folderOf(board, c.parent).id : null,
+          },
+        },
+      ];
     case "set-folder":
-      folderOf(board, c.id);
-      if (c.name == null) return [];
-      return [{ type: "folder-changed", id: c.id, change: { name: cut(c.name, LONGEST.canvas) } }];
+      return setFolder(board, c.id, c.set);
     case "remove-folder":
       return [{ type: "folder-removed", folder: folderOf(board, c.id) }];
     case "restore":

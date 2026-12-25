@@ -304,7 +304,10 @@ export class Session {
     this.patch(stepId, news);
     if (stepId === this.cur) this.merge(elements);
   }
-  private onSteps({ folders, scenes, steps }: Pick<Board, "folders" | "scenes" | "steps">) {
+  private async onSteps({ folders, scenes, steps: sent }: Extract<ServerEvent, { type: "steps" }>) {
+    const here = new Map(this.doc.steps.map((s) => [s.id, s])),
+      steps = sent.flatMap((s) => (typeof s === "string" ? (here.get(s) ?? []) : s));
+    if (steps.length < sent.length) return this.pull(); // something was missed on the way
     const was = this.doc.steps.findIndex((s) => s.id === this.cur),
       scene = this.doc.steps[was]?.scene;
     this.update({
@@ -394,15 +397,26 @@ export class Session {
   }
 
   /* the connection */
+  /** Fetches the whole board. */
+  private pull = async () => {};
+  private pulling = false;
+  /** Something happened while the board was on its way, so it may already be old. */
+  private missed = false;
   /** Starts following the server. Returns what stops it again. */
   connect(api: Excali) {
     this.canvas = api;
     let closed = false,
       first = true;
-    const pull = async () => {
+    this.pull = async () => {
       await document.fonts.ready;
-      const board = (await (await fetch("/api/board")).json()) as Board;
-      if (closed) return;
+      let board: Board;
+      this.pulling = true;
+      do {
+        this.missed = false;
+        board = (await (await fetch("/api/board")).json()) as Board;
+        if (closed) return;
+      } while (this.missed);
+      this.pulling = false;
       this.update(board);
       for (const id of Object.keys(board.files)) this.files.add(id);
       addFiles(api, board.files);
@@ -415,7 +429,7 @@ export class Session {
     const events = new EventSource("/api/events?v=2");
     events.onopen = () => {
       this.screen.lost(false);
-      this.settle().then(pull).catch(this.screen.error);
+      this.settle().then(this.pull).catch(this.screen.error);
     };
     events.onerror = () => this.screen.lost(true);
     events.onmessage = (e: MessageEvent<string>) => {
@@ -442,9 +456,10 @@ export class Session {
       if (m.reply) await answer(m, m.reply, this.doc);
       return;
     }
+    if (this.pulling) this.missed = true;
     if (!this.ready) return;
     if (m.type === "patch") this.onPatch(m.stepId, m.elements, m.from);
-    else if (m.type === "steps") this.onSteps(m);
+    else if (m.type === "steps") await this.onSteps(m);
     else if (m.type === "files") this.onFiles(m.files);
     else if (m.type === "takes") this.update({ ...this.doc, takes: m.takes });
     else if (m.type === "show") await this.onShow(m);

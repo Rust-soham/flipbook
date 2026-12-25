@@ -46,12 +46,19 @@ export const evolve = (board: Board, e: Event): Board => {
       return { ...board, folders: [...board.folders, e.folder] };
     case "folder-changed":
       return { ...board, folders: change(board.folders, e.id, (f) => ({ ...f, ...e.change })) };
-    case "folder-removed":
+    case "folder-moved": {
+      const moving = board.folders.filter((f) => f.id === e.id);
+      return { ...board, folders: without(board.folders, e.id).toSpliced(e.at, 0, ...moving) };
+    }
+    case "folder-removed": {
+      const up = <T extends object>(x: T, key: keyof T) =>
+        x[key] === e.folder.id ? { ...x, [key]: e.folder.parent } : x;
       return {
         ...board,
-        folders: without(board.folders, e.folder.id),
-        scenes: board.scenes.map((s) => (s.folder === e.folder.id ? { ...s, folder: null } : s)),
+        folders: without(board.folders, e.folder.id).map((f) => up(f, "parent")),
+        scenes: board.scenes.map((s) => up(s, "folder")),
       };
+    }
     case "files-added":
       return { ...board, files: { ...board.files, ...e.files } };
     case "take-changed": {

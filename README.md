@@ -25,7 +25,7 @@ You need [Node.js](https://nodejs.org) 22.18 or newer.
 
 **You:** draw, press **New step**, change the drawing. Moved things glide, recoloured things morph, new arrows draw themselves, deleted things fade. Drag the dot on a dashed trail to curve a path. **Present** steps forward on a click or the right arrow key.
 
-**Canvases:** the sidebar is a directory of drawings. File them in folders; **Play folder** runs its canvases in order as one explanation. A step's name is its caption while presenting.
+**Canvases:** the sidebar is a directory of drawings. File them in folders, and folders in folders (a course of chapters): **New** and every **+** ask which of the two you want, and dragging moves either. **Play folder** runs its canvases in order as one explanation, then those of the folders inside it. A step's name is its caption while presenting.
 
 **Timing:** open it to see every change in a step as a bar. Drag a bar to say when, drag its end to say how long. Select several things first to move their bars together.
 

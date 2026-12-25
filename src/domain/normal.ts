@@ -68,7 +68,7 @@ export const normalStep = (step: Step, fresh: Fresh): Step => {
   const elements = tidy(step.elements);
   return { ...step, timing: step.timing ?? {}, elements: put(elements, inked(elements, fresh.nonce)) };
 };
-/** Boards saved by older versions: before canvases existed, before folders, and before the page was dark. */
+/** Boards saved by older versions: before canvases existed, before folders, before folders in folders, and before the page was dark. */
 export const upgrade = (saved: Partial<Board> & Pick<Board, "steps">, fresh: Fresh): Board => {
   let { scenes = [], steps } = saved;
   if (!scenes.length) {
@@ -79,7 +79,7 @@ export const upgrade = (saved: Partial<Board> & Pick<Board, "steps">, fresh: Fre
   return {
     ...saved,
     files: saved.files ?? {},
-    folders: saved.folders ?? [],
+    folders: (saved.folders ?? []).map((f) => ({ ...f, parent: f.parent ?? null })),
     scenes: scenes.map((s) => ({ ...s, folder: s.folder ?? null })),
     steps: steps.map((s) =>
       normalStep(saved.look === "dark" ? s : { ...s, elements: recolor(s.elements) }, fresh),

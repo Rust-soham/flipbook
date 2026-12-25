@@ -105,6 +105,7 @@ export const reuse = (was: Step[], now: Step[]) => {
   const before = new Map(was.map((s) => [s.id, s.elements]));
   return now.map((s) => {
     const old = before.get(s.id);
+    if (old === s.elements) return s;
     return old &&
       old.length === s.elements.length &&
       old.every((e, i) => e.id === s.elements[i].id && key(e) === key(s.elements[i]))

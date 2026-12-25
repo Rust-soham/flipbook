@@ -8,6 +8,8 @@ import type { Folder, Scene } from "../domain/model.ts";
 interface Props {
   scene: Scene;
   folder: Folder | null;
+  /** The names of that folder and the ones it is in, from the top down. */
+  path: string[];
   /** There is a voice recording of the canvas, or of its folder. */
   voice: { scene: boolean; folder: boolean };
   sideOpen: boolean;
@@ -36,7 +38,7 @@ export function TopBar(p: Props) {
         </button>
       )}
       <div className="title">
-        {p.folder && <small>{p.folder.name || "Untitled folder"}</small>}
+        {p.folder && <small title={p.path.join(" / ")}>{p.path.join(" / ")}</small>}
         <input
           key={p.scene.id}
           aria-label="Canvas name"

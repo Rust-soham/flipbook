@@ -52,7 +52,7 @@ const passing = <P extends Path>(path: P) =>
 const server = new McpServer(
   { name: "flipbook", version: "0.3.0" },
   {
-    instructions: `A live Excalidraw board shared with a human, who sees every edit as you make it. The board is a directory of CANVASES (one diagram each), optionally filed in FOLDERS; playing a folder runs its canvases in order, so a long explanation is a folder with one canvas per idea. Each canvas is a list of STEPS, and each step is a full drawing. The app animates the DIFFERENCE between a step and the one before it, matched by element id. So to animate, never describe motion: add a step and change the drawing.
+    instructions: `A live Excalidraw board shared with a human, who sees every edit as you make it. The board is a directory of CANVASES (one diagram each), optionally filed in FOLDERS, which can hold folders (a course of chapters); playing a folder runs its canvases in order, then its subfolders, so a long explanation is a folder with one canvas per idea. Each canvas is a list of STEPS, and each step is a full drawing. The app animates the DIFFERENCE between a step and the one before it, matched by element id. So to animate, never describe motion: add a step and change the drawing.
 - change x/y -> it glides there (bends curve the path); change color, fill, size or text -> it morphs
 - create -> arrows draw themselves, text types itself, shapes pop in, in creation order
 - delete -> it fades out
@@ -161,7 +161,10 @@ server.tool(
   "add_canvas",
   "Start a new diagram on its own empty canvas, after another canvas (default: at the end). Its first step gets these elements. Continue it with add_step.",
   {
-    folder: z.string().optional().describe("folder name or id; made if it does not exist"),
+    folder: z
+      .union([z.string(), z.array(z.string())])
+      .optional()
+      .describe('folder name or id, or a path like ["Course", "Chapter 1"]; made if it does not exist'),
     afterCanvasId: z.string().optional(),
     stepName: z.string().optional().describe("what the first step says"),
     ...how,

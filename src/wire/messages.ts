@@ -7,7 +7,8 @@ import type { Box, El, Files, Folder, Patch, Scene, Step, Take } from "../domain
 /** Sent from the server to every open page. */
 export type ServerEvent = { reply?: string } & (
   | { type: "build"; build: string }
-  | { type: "steps"; folders: Folder[]; scenes: Scene[]; steps: Step[] }
+  /** Steps that did not change are only named: a big board is tens of megabytes. */
+  | { type: "steps"; folders: Folder[]; scenes: Scene[]; steps: (Step | string)[] }
   | ({ type: "patch"; from?: string } & Patch)
   | { type: "files"; files: Files }
   | { type: "takes"; takes: Record<string, Take> }

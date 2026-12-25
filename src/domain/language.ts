@@ -25,6 +25,13 @@ export interface SceneOptions {
   index?: number;
 }
 
+/** What a caller may say about a folder. `before` puts it in front of another one, or last when null. */
+export interface FolderOptions {
+  name?: string | null;
+  parent?: string | null;
+  before?: string | null;
+}
+
 /** Everything that can be asked of a board. */
 export type Command =
   /** Put these elements in a step, and in later steps that still showed the old ones. */
@@ -39,9 +46,9 @@ export type Command =
   | { type: "add-canvas"; afterId?: string; set?: SceneOptions; step?: StepOptions }
   | { type: "set-canvas"; id: string; set: SceneOptions }
   | { type: "remove-canvas"; id: string }
-  | { type: "add-folder"; name?: string }
-  | { type: "set-folder"; id: string; name?: string | null }
-  /** Its canvases stay. */
+  | { type: "add-folder"; name?: string; parent?: string | null }
+  | { type: "set-folder"; id: string; set: FolderOptions }
+  /** What is in it moves up a level. */
   | { type: "remove-folder"; id: string }
   | { type: "restore"; what: Removed }
   | { type: "add-files"; files: Files }
@@ -67,6 +74,7 @@ export type Event =
   | { type: "canvas-removed"; canvas: Scene; at: number; steps: Step[] }
   | { type: "folder-added"; folder: Folder }
   | { type: "folder-changed"; id: string; change: Partial<Omit<Folder, "id">> }
+  | { type: "folder-moved"; id: string; at: number }
   | { type: "folder-removed"; folder: Folder }
   | { type: "files-added"; files: Files }
   | { type: "take-changed"; key: string; take: Take | null }

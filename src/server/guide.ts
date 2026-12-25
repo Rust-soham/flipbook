@@ -5,7 +5,7 @@
 /** The description of the run_code tool. */
 export const GUIDE = `Plain JavaScript; these are globals. Nothing changes on the board unless the whole script succeeds. Loops, functions and arrays are fine.
 STRUCTURE
-canvas(name, {folder, replace}) new diagram (folder is made if needed; replace:true redoes your canvas of that name). open(name) continue an existing one; open(name, n) edit its step n in place. step(sentence, {seconds}) next step: a copy of the last one, so only say what changes. The sentence is the caption.
+canvas(name, {folder, replace}) new diagram (folder is made if needed; a list is a folder in a folder: ["Course", "Chapter 1"]; replace:true redoes your canvas of that name). open(name) continue an existing one; open(name, n) edit its step n in place. step(sentence, {seconds}) next step: a copy of the last one, so only say what changes. The sentence is the caption.
 DRAW (each returns an item)
 box(text, opts) circle() diamond() text(text, opts) draw([[x,y]...], opts) freehand pen line (width 4). mark(item, "underline"|"circle"|"cross"|"box") hand-drawn emphasis.
 opts: id, fill, color, size (s 16, m 20, l 28, xl 44 or number), w, h (default: fits the text), dashed, wrap (characters per line), opacity, tilt (degrees; also for text, pictures and embeds). Colours: yellow (what matters now) blue green pink violet grey panel muted red white pen (a red marker, best for notes over pictures), or hex. Leave color out for normal ink.

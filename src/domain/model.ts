@@ -156,10 +156,12 @@ export interface Scene {
   name: string;
   folder: string | null;
 }
-/** Canvases that play as one explanation. */
+/** Canvases that play as one explanation: its own first, then those of the folders inside it. */
 export interface Folder {
   id: string;
   name: string;
+  /** The folder this one is in. */
+  parent: string | null;
 }
 /** A voice recording, and the moment each step was reached in it. */
 export interface Take {

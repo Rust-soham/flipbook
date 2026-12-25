@@ -7,7 +7,7 @@ import { same } from "../domain/anim.ts";
 import { draft } from "../domain/decide.ts";
 import { placeStamp, type Stamp } from "../domain/stamp.ts";
 import type { Op } from "../domain/language.ts";
-import { stepOf, stepsIn } from "../domain/queries.ts";
+import { folderAt, stepOf, stepsIn } from "../domain/queries.ts";
 import { LIGHT } from "../domain/colour.ts";
 import { fail } from "../domain/problem.ts";
 import { agentChanges, boxOf, edge, measure, random, raw, uid } from "../domain/shapes.ts";
@@ -1062,21 +1062,17 @@ export const build = (
   };
 
   /* structure */
-  const canvas = (name: string, o: { folder?: string; replace?: boolean } = {}) => {
+  const canvas = (name: string, o: { folder?: string | string[]; replace?: boolean } = {}) => {
     if (!name) fail("canvas() needs a name.");
     close();
     hand = false;
-    let f: Folder | null = null;
-    if (o.folder) {
-      f =
-        doc.folders.find((x) => x.name === o.folder || x.id === o.folder) ??
-        ops.flatMap((p) => (p.op === "folder" ? [p.folder] : [])).find((x) => x.name === o.folder) ??
-        null;
-      if (!f) {
-        f = { id: uid(), name: String(o.folder).slice(0, 80) };
-        ops.push({ op: "folder", folder: f });
-      }
-    }
+    const folders = () => [...doc.folders, ...ops.flatMap((p) => (p.op === "folder" ? [p.folder] : []))],
+      make = (name: string, parent: string | null) => {
+        const folder: Folder = { id: uid(), name: String(name).slice(0, 80), parent };
+        ops.push({ op: "folder", folder });
+        return folder;
+      },
+      f = o.folder?.length ? folderAt(folders, o.folder, make) : null;
     const mates = [...doc.scenes, ...ops.flatMap((p) => (p.op === "scene" ? [p.scene] : []))].filter(
         (s) => (s.folder ?? null) === (f?.id ?? null),
       ),

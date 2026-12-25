@@ -12,7 +12,7 @@ import { draft, type Draft } from "../domain/decide.ts";
 import { batchOf, removedBy } from "../domain/history.ts";
 import type { Batch, Command, Event, StepOptions } from "../domain/language.ts";
 import { fail, messageOf, Problem } from "../domain/problem.ts";
-import { canvasOf, stepOf, stepsIn } from "../domain/queries.ts";
+import { canvasOf, folderAt, folderOf, stepOf, stepsIn } from "../domain/queries.ts";
 import { boxOf, brief, random, uid } from "../domain/shapes.ts";
 import type { Board, Box, Edits, El, Media, Removed, Step } from "../domain/model.ts";
 import { resolve } from "./media.ts";
@@ -189,9 +189,11 @@ export const makeRoutes = (store: Store, pages: Pages, runner: Runner) => {
       run({ type: "restore", what });
       return OK;
     },
-    "folder/add": ({ name }) => ({ id: idOf(run({ type: "add-folder", name }), "folder-added") }),
-    "folder/set": ({ id, name }) => {
-      run({ type: "set-folder", id, name });
+    "folder/add": ({ name, parent }) => ({
+      id: idOf(run({ type: "add-folder", name, parent }), "folder-added"),
+    }),
+    "folder/set": ({ id, ...set }) => {
+      run({ type: "set-folder", id, set });
       return OK;
     },
     "folder/remove": ({ id }) => {
@@ -257,9 +259,10 @@ export const makeRoutes = (store: Store, pages: Pages, runner: Runner) => {
       await resolveDrafts(b);
       /** By id or name, and made when there is none. */
       const folderIn = (d: Draft) => {
-        if (!b.folder) return b.folder == null ? undefined : null;
-        const known = d.board.folders.find((f) => f.id === b.folder || f.name === b.folder);
-        return known?.id ?? idOf(d.do({ type: "add-folder", name: b.folder }), "folder-added");
+        if (!b.folder?.length) return b.folder == null ? undefined : null;
+        const make = (name: string, parent: string | null) =>
+          folderOf(d.board, idOf(d.do({ type: "add-folder", name, parent }), "folder-added"));
+        return folderAt(() => d.board.folders, b.folder, make).id;
       };
       const { steps } = byAgent(
         (d) => {

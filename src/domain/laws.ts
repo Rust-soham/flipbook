@@ -16,6 +16,17 @@ export const LAWS: Record<string, Law> = {
   "every step is in a canvas": (b) => b.steps.every((s) => b.scenes.some((c) => c.id === s.scene)),
   "a canvas is in a folder that exists, or in none": (b) =>
     b.scenes.every((c) => c.folder === null || b.folders.some((f) => f.id === c.folder)),
+  "a folder is in a folder that exists, or in none, and never inside itself": (b) =>
+    b.folders.every((f) => {
+      const seen = new Set<string>();
+      for (let at: string | null = f.id; at;) {
+        const here = b.folders.find((x) => x.id === at);
+        if (!here || seen.has(at)) return false;
+        seen.add(at);
+        at = here.parent;
+      }
+      return true;
+    }),
   "steps follow the order of their canvases": (b) => {
     const places = b.steps.map((s) => b.scenes.findIndex((c) => c.id === s.scene));
     return places.every((p, i) => i === 0 || p >= places[i - 1]);

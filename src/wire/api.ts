@@ -3,7 +3,7 @@
  * The page, the server and the MCP tools all use this list, so none of them can drift from the others.
  * @module
  */
-import type { SceneOptions, StepOptions } from "../domain/language.ts";
+import type { FolderOptions, SceneOptions, StepOptions } from "../domain/language.ts";
 import type { brief } from "../domain/shapes.ts";
 import type {
   Box,
@@ -55,8 +55,8 @@ export interface Api {
   "scene/set": [SceneOptions & Id, Ok];
   "scene/remove": [Id, { undo: string }];
   "scene/insert": [Removed, Ok];
-  "folder/add": [{ name?: string }, Id];
-  "folder/set": [{ name?: string } & Id, Ok];
+  "folder/add": [{ name?: string; parent?: string | null }, Id];
+  "folder/set": [FolderOptions & Id, Ok];
   "folder/remove": [Id, Ok];
   restore: [Id, { stepId: string }];
   take: [{ key: string; take?: Take | null }, { old: Take | null }];
@@ -74,7 +74,9 @@ export interface Api {
     { stepId: string; problems: string[] },
   ];
   "agent/add-canvas": [
-    Edits & Noted & StepLook & { afterCanvasId?: string; folder?: string; name?: string; stepName?: string },
+    Edits &
+      Noted &
+      StepLook & { afterCanvasId?: string; folder?: string | string[]; name?: string; stepName?: string },
     { canvasId: string; stepId: string; problems: string[] },
   ];
   "agent/mermaid": [{ stepId: string; code: string; x?: number; y?: number }, Ok & { elements: Brief[] }];

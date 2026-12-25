@@ -23,6 +23,7 @@ const anyCommand = (b: Board, roll: () => number, cut: Removed[]): Command => {
   const step = one(b.steps),
     canvas = one(b.scenes).id,
     folder = one([...b.folders.map((f) => f.id), null]),
+    other = one([...b.folders.map((f) => f.id), null]),
     drawn = step.elements.filter((e) => !e.isDeleted && !e.containerId),
     el = drawn.length ? one(drawn) : undefined;
   const makers: (() => Command)[] = [
@@ -72,7 +73,11 @@ const anyCommand = (b: Board, roll: () => number, cut: Removed[]): Command => {
       set: one([{ folder }, { before: one(b.scenes).id }, { before: null }, { index: n(9) }]),
     }),
     () => ({ type: "remove-canvas", id: canvas }),
-    () => ({ type: "add-folder", name: "f" }),
+    () => ({ type: "add-folder", name: "f", parent: folder }),
+    () =>
+      folder
+        ? { type: "set-folder", id: folder, set: { parent: other, before: one([other, null, undefined]) } }
+        : { type: "add-folder" },
     () =>
       folder ? { type: "remove-folder", id: folder } : { type: "set-canvas", id: canvas, set: { name: "x" } },
     () => ({ type: "restore", what: cut.pop() ?? {} }),

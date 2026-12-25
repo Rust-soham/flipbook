@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Excalidraw } from "@excalidraw/excalidraw";
 import { live } from "../domain/anim.ts";
 import type { StepOptions } from "../domain/language.ts";
-import { prevOf, stepsInFolder } from "../domain/queries.ts";
+import { pathOf, prevOf, stepsInFolder } from "../domain/queries.ts";
 import { messageOf } from "../domain/problem.ts";
 import type { Board, Step, Take, View } from "../domain/model.ts";
 import type { AgentEvent } from "../wire/messages.ts";
@@ -133,7 +133,9 @@ export function App() {
     await session.arrive(made.stepId);
     setNaming(made.id);
   });
-  const addFolder = act(async () => setNaming((await post("folder/add", {})).id));
+  const addFolder = act(async (parent: string | null) =>
+    setNaming((await post("folder/add", { parent })).id),
+  );
   const drop = (what: "step" | "scene") =>
     act(async (id: string) => {
       const { undo } = await post(`${what}/remove`, { id });
@@ -154,7 +156,7 @@ export function App() {
   /* changes that show at once, by the same rules the server follows, and are sent after */
   const setName = (kind: Named, id: string, name: string) => {
     if (kind === "scene") session.expect({ type: "set-canvas", id, set: { name } });
-    else session.expect({ type: "set-folder", id, name });
+    else session.expect({ type: "set-folder", id, set: { name } });
   };
   const rename = (kind: Named, id: string, name: string) => {
     setNaming(null);
@@ -231,6 +233,7 @@ export function App() {
           onFolder={addFolder}
           onRename={rename}
           onMove={(id, to) => post("scene/set", { id, ...to }).catch(fail)}
+          onMoveFolder={(id, to) => post("folder/set", { id, ...to }).catch(fail)}
           onDelete={drop("scene")}
           onUnfolder={(id) => post("folder/remove", { id }).catch(fail)}
           onPlay={(id) => start({ list: stepsInFolder(session.doc, id), start: 0, auto: true, takeKey: id })}
@@ -242,6 +245,7 @@ export function App() {
           <TopBar
             scene={scene}
             folder={folder}
+            path={pathOf(session.doc, folder?.id).map((f) => f.name || "Untitled folder")}
             voice={{ scene: !!takes[scene.id], folder: !!folder && !!takes[folder.id] }}
             sideOpen={side}
             follow={follow}
