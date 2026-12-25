@@ -7,7 +7,6 @@
   "scripts": {
     "start": "node src/server/main.ts",
     "mcp": "node src/server/mcp.ts",
-    "app": "electron app/main.cjs",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc",
     "format": "prettier --write src test",
@@ -31,11 +30,9 @@
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
     "@webgpu/types": "^0.1.74",
-    "electron": "^41.5.0",
     "prettier": "^3.10.3",
     "typescript": "^5.9.3"
   },
-  "main": "app/main.cjs",
   "engines": {
     "node": ">=22.18"
   },

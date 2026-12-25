@@ -62,12 +62,6 @@ Everything is strict TypeScript. Node runs it directly, so there is no build ste
 
 The voice is made on your computer with [Kokoro](https://github.com/thewh1teagle/kokoro-onnx). It needs [uv](https://docs.astral.sh/uv/), and downloads 210 MB the first time.
 
-## Desktop app
-
-`pnpm app` opens Flipbook in its own window (Electron) and starts the board if it is not running. Closing the window leaves the board running, because agents draw on the same one. On Linux with systemd, stop it with `systemctl --user stop flipbook`.
-
-If `node_modules/electron/dist` is missing after installing, Electron's download did not finish: run `node node_modules/electron/install.js`.
-
 ## GIFs, videos and embeds
 
 Paste a link or drop a file on the board, or press **GIF or video**. GIFs and video files are copied to `boards/media/`. YouTube, Vimeo, Telegram, TikTok, X and others stay live in a frame. They animate like everything else: move one in the next step and it glides. While presenting, a click on a video goes to the video, and a click anywhere else goes to the next step.
