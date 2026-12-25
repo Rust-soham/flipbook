@@ -13,9 +13,9 @@
     "postinstall": "node scripts/fonts.mjs"
   },
   "dependencies": {
-    "@excalidraw/excalidraw": "^0.18.0",
+    "@excalidraw/excalidraw": "^0.18.1",
     "@excalidraw/mermaid-to-excalidraw": "^3.6.0",
-    "@modelcontextprotocol/sdk": "^1.13.3",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "esbuild": "^0.25.0",
     "fractional-indexing": "3.2.0",
     "mediabunny": "^1.66.8",
