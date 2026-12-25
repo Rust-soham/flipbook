@@ -704,9 +704,23 @@ body.sorting .dir .scroll * {
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   max-width: calc(100% - 24px);
 }
+/* in the row of the zoom buttons, where drawings are never fitted; above it when there is no room between them */
 .toast {
-  bottom: 64px;
-  padding: 8px 8px 8px 16px;
+  bottom: 13px;
+  padding: 6px 8px 6px 16px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  max-width: calc(100% - 500px);
+}
+.toast span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1160px) {
+  .toast {
+    bottom: 64px;
+    max-width: calc(100% - 24px);
+  }
 }
 .toast button {
   padding: 5px 12px;

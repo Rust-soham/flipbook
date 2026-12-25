@@ -50,7 +50,7 @@ interface AgentProps {
 export function AgentToast({ event, onGo, onUndo, onKeep }: AgentProps) {
   return (
     <Toast>
-      <span>Agent {event.note}</span>
+      <span title={event.note}>Agent {event.note}</span>
       {onGo && <button onClick={onGo}>Go to it</button>}
       <button onClick={onUndo}>Undo</button>
       <button onClick={onKeep}>Keep</button>

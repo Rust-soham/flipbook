@@ -21,6 +21,24 @@
       #boot > div {
         height: 100%;
       }
+      /* only when it takes long: the first time, if nothing could be prepared while installing */
+      #boot .wait {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font:
+          16px system-ui,
+          sans-serif;
+        color: #a3abba;
+        opacity: 0;
+        animation: wait 0.3s 1.5s forwards;
+      }
+      @keyframes wait {
+        to {
+          opacity: 1;
+        }
+      }
       #boot.done {
         opacity: 0;
       }
@@ -69,7 +87,7 @@
           <div class="dir"></div>
           <div class="app">
             <div class="top"></div>
-            <div class="canvas"></div>
+            <div class="canvas"><p class="wait">Getting your board ready…</p></div>
             <div class="opts" style="height: 116px"></div>
             <div class="strip" style="height: 138px"></div>
           </div>

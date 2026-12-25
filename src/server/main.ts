@@ -14,6 +14,7 @@ import { ROOT } from "./root.ts";
 import { makeRoutes } from "./routes.ts";
 import { nodeRunner } from "./runner-node.ts";
 import { Store } from "./store.ts";
+import { VITE } from "./vite.ts";
 
 const PORT = Number(process.env.PORT || 3220),
   MAX_BODY = 40e6;
@@ -105,22 +106,8 @@ const web = http.createServer(async (req, res) => {
 });
 
 const vite = await createVite({
-  root: ROOT,
-  appType: "spa",
-  logLevel: "warn",
+  ...VITE,
   server: { middlewareMode: true, hmr: { server: web }, watch: { ignored: ["**/boards/**"] } },
-  define: { "process.env.IS_PREACT": '"false"' },
-  optimizeDeps: {
-    include: [
-      "react",
-      "react-dom/client",
-      "@excalidraw/excalidraw",
-      "@excalidraw/mermaid-to-excalidraw",
-      "mediabunny",
-      "fractional-indexing",
-    ],
-    esbuildOptions: { target: "es2022" },
-  },
 });
 web.listen(PORT, "127.0.0.1", () => {
   console.log(`Flipbook: http://localhost:${PORT}`);

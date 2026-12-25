@@ -365,7 +365,8 @@ export function App() {
               {error}
             </div>
           )}
-          {agentDid && (
+          {/* Not over the drawing while it plays. */}
+          {agentDid && !watch && (
             <AgentToast
               event={agentDid}
               onGo={

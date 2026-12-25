@@ -10,7 +10,7 @@
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc",
     "format": "prettier --write src test",
-    "postinstall": "node scripts/fonts.mjs"
+    "postinstall": "node scripts/prepare.mjs"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "^0.18.1",
