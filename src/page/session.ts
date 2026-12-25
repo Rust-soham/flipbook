@@ -29,8 +29,28 @@ import {
   viewOf,
   type Excali,
 } from "./drawing.ts";
+import { keepStill, left, uncover, waitFor } from "./boot.ts";
 import { trust } from "./embed.tsx";
 import type { Show } from "./Player.tsx";
+
+/** The board that index.html asked for, if nothing changed before we started to listen; otherwise a new one. */
+const freshBoard = async () => {
+  const early = window.early;
+  window.early = undefined;
+  try {
+    const res = await early,
+      now = res && (await (await fetch("/api/version")).text());
+    if (res?.ok && res.headers.get("x-version") === now) return res;
+  } catch {
+    // Ask again.
+  }
+  return fetch("/api/board");
+};
+declare global {
+  interface Window {
+    early?: Promise<Response>;
+  }
+}
 
 /** An agent's new steps, played in place. */
 export type Watch = Show & { key: string };
@@ -178,6 +198,18 @@ export class Session {
   private fit(scene: string) {
     const steps = this.doc.steps.filter((s) => s.scene === scene);
     if (boundsOf(steps)) lookAt(this.api, this.viewFor(boxesOf(steps)[scene], 1.5));
+  }
+  /** The first look at the board: as it was before a reload, or the whole canvas. */
+  private async settleIn() {
+    if (!this.step) return;
+    if (left?.view && left.step === this.step.id) lookAt(this.api, left.view);
+    else this.fit(this.step.scene);
+    const pictures = this.step.elements.flatMap((e) => {
+      const src = e.fileId && !e.isDeleted && this.doc.files[e.fileId]?.dataURL;
+      return typeof src === "string" ? src : [];
+    });
+    for (const src of new Set(pictures)) waitFor(Object.assign(new Image(), { src }).decode());
+    await uncover();
   }
   /** Move the person's own view smoothly. */
   private glide(box: Box) {
@@ -413,7 +445,7 @@ export class Session {
       this.pulling = true;
       do {
         this.missed = false;
-        board = (await (await fetch("/api/board")).json()) as Board;
+        board = (await (await freshBoard()).json()) as Board;
         if (closed) return;
       } while (this.missed);
       this.pulling = false;
@@ -422,7 +454,7 @@ export class Session {
       addFiles(api, board.files);
       this.load(this.cur ?? sessionStorage.getItem("step"));
       // Once the bars around the canvas are laid out.
-      if (first) setTimeout(() => this.step && this.fit(this.step.scene), 60);
+      if (first) setTimeout(() => this.settleIn(), 60);
       first = false;
       this.ready = true;
     };
@@ -436,7 +468,9 @@ export class Session {
       const m = JSON.parse(e.data) as ServerEvent;
       Promise.resolve(this.receive(m)).catch(this.screen.error);
     };
+    const forget = keepStill(() => (this.ready ? viewOf(api.getAppState()) : null));
     return () => {
+      forget();
       closed = true;
       events.close();
     };

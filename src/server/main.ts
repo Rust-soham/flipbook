@@ -54,7 +54,7 @@ const readJson = async (req: IncomingMessage) => {
 
 const answer = async (req: IncomingMessage, res: ServerResponse, name: string): Promise<unknown> => {
   if (req.method === "GET") {
-    if (name === "board") return store.board;
+    if (name === "version") return store.version;
     if (name === "agent/board") return summary();
   }
   if (req.method === "POST") {
@@ -74,6 +74,10 @@ const web = http.createServer(async (req, res) => {
   if (!allowed(req)) return send(403, { error: "Local requests only." });
   const name = url.slice("/api/".length);
   if (name === "events") return pages.connect(res, new URLSearchParams(query).get("v") === "2");
+  if (name === "board" && req.method === "GET") {
+    res.writeHead(200, { "content-type": "application/json", "x-version": store.version });
+    return res.end(store.json());
+  }
   if (name.startsWith("media/") && req.method !== "POST" && serve(req, res, store.media, name)) return;
   try {
     send(200, await answer(req, res, name));
@@ -100,4 +104,7 @@ const vite = await createVite({
     esbuildOptions: { target: "es2022" },
   },
 });
-web.listen(PORT, "127.0.0.1", () => console.log(`Flipbook: http://localhost:${PORT}`));
+web.listen(PORT, "127.0.0.1", () => {
+  console.log(`Flipbook: http://localhost:${PORT}`);
+  store.json(); // so the first page does not have to wait for it
+});

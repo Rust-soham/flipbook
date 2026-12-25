@@ -4,12 +4,91 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Flipbook</title>
+    <style>
+      html {
+        background: #14161c;
+        color-scheme: dark;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: #14161c;
+        transition: opacity 0.14s;
+        cursor: progress;
+      }
+      #boot > div {
+        height: 100%;
+      }
+      #boot.done {
+        opacity: 0;
+      }
+    </style>
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@excalidraw/excalidraw/dist/dev/fonts/Assistant/Assistant-Regular.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@excalidraw/excalidraw/dist/dev/fonts/Assistant/Assistant-SemiBold.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@excalidraw/excalidraw/dist/dev/fonts/Assistant/Assistant-Bold.woff2"
+    />
+    <link rel="stylesheet" href="/node_modules/@excalidraw/excalidraw/dist/dev/index.css" />
+    <link rel="stylesheet" href="/src/page/style.css" />
     <script>
       window.EXCALIDRAW_ASSET_PATH = "/";
+      // The board can be on its way while the code loads. session.ts picks it up.
+      window.early = fetch("/api/board");
     </script>
   </head>
   <body>
     <div id="root"></div>
+    <!-- Covers the page until all of it is there: with the page as it was before a reload (see boot.ts), or its outline. -->
+    <div id="boot" aria-hidden="true">
+      <div inert>
+        <div class="shell">
+          <div class="dir"></div>
+          <div class="app">
+            <div class="top"></div>
+            <div class="canvas"></div>
+            <div class="opts" style="height: 116px"></div>
+            <div class="strip" style="height: 138px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      {
+        const boot = document.querySelector("#boot > div"),
+          find = (q) => boot.querySelector(q);
+        if (localStorage.getItem("side") === "off") find(".dir").remove();
+        if (localStorage.getItem("bar") === "off") {
+          find(".strip").remove();
+          find(".opts").style.height = "58px";
+        }
+        try {
+          const was = JSON.parse(sessionStorage.getItem("leaving"));
+          if (was && was.w === innerWidth && was.h === innerHeight) {
+            boot.innerHTML = was.html;
+            for (const [q, left, top] of was.scroll) find(q)?.scrollTo(left, top);
+          }
+        } catch {
+          // The outline will do.
+        }
+      }
+    </script>
     <script type="module" src="/src/page/main.tsx"></script>
   </body>
 </html>

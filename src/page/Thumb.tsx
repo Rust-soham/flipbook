@@ -6,6 +6,7 @@ import { memo, useEffect, useRef } from "react";
 import { exportToSvg } from "@excalidraw/excalidraw";
 import { live } from "../domain/anim.ts";
 import type { El, Files } from "../domain/model.ts";
+import { waitFor } from "./boot.ts";
 import { bounds, toExcalidraw, toFiles } from "./drawing.ts";
 
 const PAD = 8;
@@ -56,6 +57,28 @@ const svgOf = async (els: El[], files: Files, box: string) => {
   return svg;
 };
 
+const seen = new Map<Element, () => void>();
+const watcher = new IntersectionObserver(
+  (entries) => {
+    for (const { target, isIntersecting } of entries)
+      if (isIntersecting) {
+        watcher.unobserve(target);
+        seen.get(target)?.();
+      }
+  },
+  // Also a little before it scrolls into sight, in the lists as well.
+  { rootMargin: "300px", scrollMargin: "300px" } as IntersectionObserverInit,
+);
+/** Calls this once, when the element is in sight: a big board has hundreds of pictures, a screen has room for twenty. */
+const whenSeen = (e: Element, then: () => void) => {
+  seen.set(e, then);
+  watcher.observe(e);
+  return () => {
+    seen.delete(e);
+    watcher.unobserve(e);
+  };
+};
+
 interface Props {
   elements: El[];
   files: Files;
@@ -65,12 +88,27 @@ interface Props {
 /** A small picture of one step. */
 export const Thumb = memo(function Thumb({ elements, files, box }: Props) {
   const ref = useRef<HTMLSpanElement>(null);
+  const drawn = useRef(false);
   useEffect(() => {
-    const t = setTimeout(async () => {
-      const els = live(elements);
-      ref.current?.replaceChildren(...(els.length ? [await svgOf(els, files, box)] : []));
-    }, 250);
-    return () => clearTimeout(t);
+    let timer = 0,
+      old = false;
+    const draw = async () => {
+      const els = live(elements),
+        svg = els.length ? [await svgOf(els, files, box)] : [];
+      if (old) return;
+      ref.current?.replaceChildren(...svg);
+      drawn.current = true;
+    };
+    const unwatch = whenSeen(ref.current!, () => {
+      // While someone is drawing, not for every line.
+      if (drawn.current) timer = window.setTimeout(draw, 250);
+      else waitFor(draw());
+    });
+    return () => {
+      old = true;
+      unwatch();
+      clearTimeout(timer);
+    };
   }, [elements, files, box]);
   return <span className="thumb" ref={ref} />;
 });
