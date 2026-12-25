@@ -52,6 +52,20 @@ const readJson = async (req: IncomingMessage) => {
   return JSON.parse(Buffer.concat(chunks).toString() || "{}");
 };
 
+/**
+ * The board for a page that is opening. With `?step=`, only what is on screen first comes with its drawing: the canvas
+ * that step is in, and the last step of the canvases in `near`. The page asks for the rest later (`/api/steps?ids=`).
+ */
+const boardFor = (query: URLSearchParams) => {
+  const step = query.get("step");
+  if (step === null) return store.json();
+  const { steps } = store.board,
+    open = (steps.find((s) => s.id === step) ?? steps[0])?.scene,
+    near = new Set(query.get("near")?.split(",")),
+    last = new Map(steps.map((s) => [s.scene, s]));
+  return store.json((s) => s.scene === open || (near.has(s.scene) && last.get(s.scene) === s));
+};
+
 const answer = async (req: IncomingMessage, res: ServerResponse, name: string): Promise<unknown> => {
   if (req.method === "GET") {
     if (name === "version") return store.version;
@@ -76,7 +90,11 @@ const web = http.createServer(async (req, res) => {
   if (name === "events") return pages.connect(res, new URLSearchParams(query).get("v") === "2");
   if (name === "board" && req.method === "GET") {
     res.writeHead(200, { "content-type": "application/json", "x-version": store.version });
-    return res.end(store.json());
+    return res.end(boardFor(new URLSearchParams(query)));
+  }
+  if (name === "steps" && req.method === "GET") {
+    res.writeHead(200, { "content-type": "application/json" });
+    return res.end(store.stepsJson(new Set(new URLSearchParams(query).get("ids")?.split(","))));
   }
   if (name.startsWith("media/") && req.method !== "POST" && serve(req, res, store.media, name)) return;
   try {

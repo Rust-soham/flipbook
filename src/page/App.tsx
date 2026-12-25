@@ -206,8 +206,12 @@ export function App() {
 
   /* playing */
   const start = async (show: Show) => {
-    await session.settle();
-    setPlay(show);
+    try {
+      await session.settle();
+      setPlay({ ...show, list: await session.complete(show.list) });
+    } catch (e) {
+      fail(e);
+    }
   };
   const playAll = (what: "scene" | "folder") => {
     const id = what === "folder" ? folder?.id : scene?.id;

@@ -97,7 +97,7 @@ export const Thumb = memo(function Thumb({ elements, files, box }: Props) {
         svg = els.length ? [await svgOf(els, files, box)] : [];
       if (old) return;
       ref.current?.replaceChildren(...svg);
-      drawn.current = true;
+      drawn.current = els.length > 0;
     };
     const unwatch = whenSeen(ref.current!, () => {
       // While someone is drawing, not for every line.

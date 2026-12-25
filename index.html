@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Flipbook</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <style>
       html {
         background: #14161c;
@@ -50,12 +51,18 @@
     <script>
       window.EXCALIDRAW_ASSET_PATH = "/";
       // The board can be on its way while the code loads. session.ts picks it up.
-      window.early = fetch("/api/board");
+      window.earlyUrl =
+        "/api/board?" +
+        new URLSearchParams({
+          step: sessionStorage.getItem("step") ?? localStorage.getItem("step") ?? "",
+          near: localStorage.getItem("near") ?? "",
+        });
+      window.early = fetch(window.earlyUrl);
     </script>
   </head>
   <body>
     <div id="root"></div>
-    <!-- Covers the page until all of it is there: with the page as it was before a reload (see boot.ts), or its outline. -->
+    <!-- Covers the page until all of it is there: with the page as it was left (see boot.ts), or its outline. -->
     <div id="boot" aria-hidden="true">
       <div inert>
         <div class="shell">
@@ -79,8 +86,8 @@
           find(".opts").style.height = "58px";
         }
         try {
-          const was = JSON.parse(sessionStorage.getItem("leaving"));
-          if (was && was.w === innerWidth && was.h === innerHeight) {
+          const was = JSON.parse(sessionStorage.getItem("leaving") ?? localStorage.getItem("leaving"));
+          if (was) {
             boot.innerHTML = was.html;
             for (const [q, left, top] of was.scroll) find(q)?.scrollTo(left, top);
           }

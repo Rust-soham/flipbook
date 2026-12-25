@@ -10,7 +10,7 @@ import { evolve } from "../domain/evolve.ts";
 import type { Command, Event } from "../domain/language.ts";
 import { stepsInFolder } from "../domain/queries.ts";
 import { random } from "../domain/shapes.ts";
-import type { Board, Box, El, Files, Point, View } from "../domain/model.ts";
+import type { Board, Box, El, Files, Point, Step, View } from "../domain/model.ts";
 import type { AgentEvent, ServerEvent, ShowEvent } from "../wire/messages.ts";
 import { answer } from "./answer.ts";
 import { ME, post } from "./api.ts";
@@ -33,6 +33,8 @@ import { keepStill, left, uncover, waitFor } from "./boot.ts";
 import { trust } from "./embed.tsx";
 import type { Show } from "./Player.tsx";
 
+/** What the server sends a page that is opening: the steps in `bare` come without their elements. */
+type FirstBoard = Board & { bare?: string[] };
 /** The board that index.html asked for, if nothing changed before we started to listen; otherwise a new one. */
 const freshBoard = async () => {
   const early = window.early;
@@ -44,11 +46,12 @@ const freshBoard = async () => {
   } catch {
     // Ask again.
   }
-  return fetch("/api/board");
+  return fetch(window.earlyUrl ?? "/api/board");
 };
 declare global {
   interface Window {
     early?: Promise<Response>;
+    earlyUrl?: string;
   }
 }
 
@@ -73,6 +76,8 @@ type Edits = Map<string, El>;
 
 /** An agent never takes over the screen of someone who drew something this recently. */
 const HANDS_OFF = 4000;
+/** The rest of the board comes in pieces of this many steps, small enough that nobody notices. */
+const PIECE = 40;
 /** Room for Excalidraw's own controls around the drawing. */
 const MARGIN = { x: 120, y: 156, top: 16 };
 
@@ -90,6 +95,10 @@ export class Session {
   playing = false;
   /** Watch agents draw. */
   follow = true;
+  /** Steps that are here without their elements, because the page opened before all of them had come. */
+  private readonly bare = new Set<string>();
+  /** The step that open() is on its way to. */
+  private going: string | null = null;
   private readonly screen: Screen;
   private canvas: Excali | null = null;
   private ready = false;
@@ -142,6 +151,55 @@ export class Session {
   }
   private patch(stepId: string, elements: El[]) {
     this.happened({ type: "drawn", stepId, elements });
+  }
+
+  /* steps that came without their elements */
+  private async fetchSteps(ids: string[]): Promise<Step[]> {
+    const want = ids.filter((id) => this.bare.has(id)),
+      came: Step[] = [];
+    for (let i = 0; i < want.length; i += PIECE) {
+      if (i) await pause(15);
+      const res = await fetch(`/api/steps?ids=${want.slice(i, i + PIECE).join()}`);
+      if (!res.ok) throw new Error("Part of the board could not be loaded. Reload the page.");
+      came.push(...((await res.json()) as Step[]));
+    }
+    return came;
+  }
+  private fill(steps: Step[]) {
+    const came = new Map(steps.filter((s) => this.bare.has(s.id)).map((s) => [s.id, s.elements]));
+    if (!came.size) return;
+    const full = (s: Step) => ({ ...s, elements: came.get(s.id) ?? s.elements });
+    let doc: Board = { ...this.doc, steps: this.doc.steps.map((s) => (came.has(s.id) ? full(s) : s)) };
+    for (const { id, elements: news } of this.doc.steps) {
+      const elements = came.get(id);
+      if (!elements) continue;
+      this.bare.delete(id);
+      // Edits that got here before the step itself did.
+      const had = new Map(elements.map((e) => [e.id, e.version])),
+        newer = news.filter((e) => (had.get(e.id) ?? -1) < e.version);
+      if (newer.length) doc = evolve(doc, { type: "drawn", stepId: id, elements: newer });
+    }
+    this.update(doc);
+    if (this.cur && came.has(this.cur)) this.merge(this.step?.elements ?? []);
+  }
+  private async need(ids: string[]) {
+    this.fill(await this.fetchSteps(ids));
+  }
+  /** Fetches everything that is still missing: first the pictures in the sidebar, then the rest. */
+  private async fillAll() {
+    const last = new Set(new Map(this.doc.steps.map((s) => [s.scene, s.id])).values()),
+      ids = [...this.bare];
+    await this.need(ids.filter((id) => last.has(id)));
+    await this.need(ids.filter((id) => !last.has(id)));
+  }
+  /** These steps with everything in them, as they are now. */
+  async complete(list: Step[]) {
+    await this.need(list.map((s) => s.id));
+    return list.map((s) => this.stepOf(s.id) ?? s);
+  }
+  private matesOf(id: string) {
+    const scene = this.stepOf(id)?.scene;
+    return this.doc.steps.filter((s) => s.scene === scene);
   }
 
   /* sending what the person drew */
@@ -246,11 +304,18 @@ export class Session {
   }
   /** Go to a step, after sending what was drawn in this one. */
   async open(id: string) {
+    this.going = id;
     await this.settle();
-    this.load(id);
+    try {
+      await this.complete(this.matesOf(id));
+    } catch (e) {
+      return this.screen.error(e);
+    }
+    if (this.going === id) this.load(id);
   }
   /** Open a step the server has just made, as soon as it gets here. */
   async arrive(id: string) {
+    this.going = id;
     for (let i = 0; i < 80 && !this.stepOf(id); i++) await pause(25);
     this.load(id);
   }
@@ -340,6 +405,9 @@ export class Session {
     const here = new Map(this.doc.steps.map((s) => [s.id, s])),
       steps = sent.flatMap((s) => (typeof s === "string" ? (here.get(s) ?? []) : s));
     if (steps.length < sent.length) return this.pull(); // something was missed on the way
+    const there = new Set(steps.map((s) => s.id));
+    for (const id of this.bare) if (!there.has(id)) this.bare.delete(id);
+    for (const s of sent) if (typeof s !== "string") this.bare.delete(s.id);
     const was = this.doc.steps.findIndex((s) => s.id === this.cur),
       scene = this.doc.steps[was]?.scene;
     this.update({
@@ -356,7 +424,9 @@ export class Session {
     if (s) return this.merge(s.elements);
     // The step on screen is gone: open its neighbour, in the same canvas if there is one.
     const near = steps[Math.min(Math.max(0, was - 1), steps.length - 1)];
-    this.load((near.scene === scene ? near : (steps.find((x) => x.scene === scene) ?? near)).id);
+    const next = near.scene === scene ? near : (steps.find((x) => x.scene === scene) ?? near);
+    await this.complete(this.matesOf(next.id));
+    this.load(next.id);
   }
   private onFiles(files: Files) {
     for (const id of Object.keys(files)) this.files.add(id);
@@ -377,7 +447,7 @@ export class Session {
     if (working || this.playing || Date.now() - this.lastEdit < HANDS_OFF) return false;
     const scene = this.stepOf(m.steps[0])?.scene;
     if (!scene) return false;
-    const list = this.doc.steps.filter((s) => s.scene === scene),
+    const list = await this.complete(this.matesOf(m.steps[0])),
       last = list.findLast((s) => m.steps.includes(s.id));
     await this.open(last?.id ?? m.steps[0]);
     this.screen.watch({
@@ -391,16 +461,19 @@ export class Session {
   private async onShow(m: ShowEvent) {
     const s = this.stepOf(m.stepId);
     if (this.playing || !s) return;
-    await this.settle();
-    if (s.id !== this.cur) this.load(s.id);
-    const { steps, scenes } = this.doc,
-      mates = steps.filter((x) => x.scene === s.scene),
-      folder = scenes.find((x) => x.id === s.scene)?.folder;
+    if (s.id !== this.cur) await this.open(s.id);
+    else await this.settle();
+    const mates = this.matesOf(s.id),
+      folder = this.doc.scenes.find((x) => x.id === s.scene)?.folder;
     if (m.play === "folder" && folder)
-      this.screen.play({ list: stepsInFolder(this.doc, folder), start: 0, auto: true });
+      this.screen.play({
+        list: await this.complete(stepsInFolder(this.doc, folder)),
+        start: 0,
+        auto: true,
+      });
     else if (m.play) {
       const only = m.play === "step",
-        at = mates.indexOf(s);
+        at = mates.findIndex((x) => x.id === s.id);
       this.screen.watch({
         key: crypto.randomUUID(),
         list: only ? mates.slice(0, at + 1) : mates,
@@ -441,20 +514,29 @@ export class Session {
       first = true;
     this.pull = async () => {
       await document.fonts.ready;
-      let board: Board;
+      let came: FirstBoard;
       this.pulling = true;
       do {
         this.missed = false;
-        board = (await (await freshBoard()).json()) as Board;
+        came = (await (await freshBoard()).json()) as FirstBoard;
         if (closed) return;
       } while (this.missed);
       this.pulling = false;
+      window.earlyUrl = undefined; // from now on the whole board, all at once
+      const { bare = [], ...board } = came;
+      this.bare.clear();
+      for (const id of bare) this.bare.add(id);
       this.update(board);
       for (const id of Object.keys(board.files)) this.files.add(id);
       addFiles(api, board.files);
-      this.load(this.cur ?? sessionStorage.getItem("step"));
+      this.load(this.cur ?? sessionStorage.getItem("step") ?? localStorage.getItem("step"));
       // Once the bars around the canvas are laid out.
-      if (first) setTimeout(() => this.settleIn(), 60);
+      if (first)
+        setTimeout(() => {
+          this.settleIn()
+            .then(() => this.fillAll())
+            .catch(this.screen.error);
+        }, 60);
       first = false;
       this.ready = true;
     };
@@ -487,7 +569,10 @@ export class Session {
     }
     // Questions can be answered from the start; news only makes sense once the board is here.
     if (m.type === "sheet" || m.type === "look" || m.type === "mermaid") {
-      if (m.reply) await answer(m, m.reply, this.doc);
+      if (!m.reply) return;
+      const about = m.type === "sheet" ? m.steps : m.type === "look" ? [m.stepId] : [];
+      await this.complete(about.flatMap((id) => this.matesOf(id)));
+      await answer(m, m.reply, this.doc);
       return;
     }
     if (this.pulling) this.missed = true;

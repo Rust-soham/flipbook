@@ -82,11 +82,23 @@ export const select = (api: Excali, ids: string[]) =>
 type Bounds = [number, number, number, number];
 /** The edges of a drawing, as Excalidraw measures them: with the bulge of curves. */
 export const bounds = (els: El[]): Bounds => [...getCommonBounds(toExcalidraw(els))];
-/** The edges of everything in these steps together. null when they are empty. */
-export const boundsOf = (steps: Step[]) => {
-  const all = steps.flatMap((s) => live(s.elements));
-  return all.length ? bounds(all) : null;
+/** Steps never change in place, so each has to be measured only once. */
+const measured = new WeakMap<El[], Bounds | null>();
+const edgesOf = ({ elements }: Step) => {
+  let edges = measured.get(elements);
+  if (edges === undefined) {
+    const all = live(elements);
+    measured.set(elements, (edges = all.length ? bounds(all) : null));
+  }
+  return edges;
 };
+/** The edges of everything in these steps together. null when they are empty. */
+export const boundsOf = (steps: Step[]) =>
+  steps.reduce<Bounds | null>((a, s) => {
+    const b = edgesOf(s);
+    if (!a || !b) return a ?? b;
+    return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+  }, null);
 /** The same as text, so a picture only redraws when its frame really changed. */
 export const frameOf = (steps: Step[]) => (boundsOf(steps) ?? [0, 0, 1, 1]).map(Math.round).join();
 /** The box around each canvas, by canvas id. */

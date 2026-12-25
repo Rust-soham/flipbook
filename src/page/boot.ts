@@ -1,6 +1,6 @@
 /**
- * Reloading without a flicker. When the page is left, it keeps a still of itself; index.html shows that at once, and
- * it goes away when the real page behind it is complete.
+ * Opening without a wait. When the page is left, it keeps a still of itself; index.html shows that at once, and it
+ * goes away when the real page behind it is complete. A reload finds the still of its own tab, a new tab the latest one.
  * @module
  */
 import type { View } from "../domain/model.ts";
@@ -17,17 +17,15 @@ const KEY = "leaving",
   LONGEST = 4000;
 
 interface Still {
-  w: number;
-  h: number;
   html: string;
   scroll: [string, number, number][];
   step: string | null;
   view: View | null;
 }
-/** How the page was left, if this is a reload. */
+/** How the page was left. */
 export const left = ((): Still | null => {
   try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? "null");
+    return JSON.parse(sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY) ?? "null");
   } catch {
     return null;
   }
@@ -68,8 +66,6 @@ export const keepStill = (view: () => View | null) => {
     if (!shell || cover()) return;
     try {
       const still: Still = {
-        w: innerWidth,
-        h: innerHeight,
         html: stillOf(shell).outerHTML,
         scroll: LISTS.flatMap((q) => {
           const e = shell.querySelector(q);
@@ -78,13 +74,32 @@ export const keepStill = (view: () => View | null) => {
         step: sessionStorage.getItem("step"),
         view: view(),
       };
-      sessionStorage.setItem(KEY, JSON.stringify(still));
+      const text = JSON.stringify(still);
+      // Where a new tab opens: always the step that is in the picture.
+      if (still.step) localStorage.setItem("step", still.step);
+      for (const place of [sessionStorage, localStorage])
+        try {
+          place.setItem(KEY, text);
+        } catch {
+          place.removeItem(KEY); // too big to keep; the outline shows instead
+        }
+      // The canvases whose pictures will be in sight, so the server can send those first.
+      const near = [...shell.querySelectorAll<HTMLElement>("[data-row^='scene:']")].filter(inSight);
+      localStorage.setItem("near", near.map((e) => e.dataset.row!.slice("scene:".length)).join());
     } catch {
-      sessionStorage.removeItem(KEY); // too big to keep; the outline shows instead
+      // Then the next page starts without it.
     }
   };
+  const hidden = () => {
+    if (document.hidden) leave();
+  };
   addEventListener("pagehide", leave);
-  return () => removeEventListener("pagehide", leave);
+  // A new tab may open while this one stays.
+  document.addEventListener("visibilitychange", hidden);
+  return () => {
+    removeEventListener("pagehide", leave);
+    document.removeEventListener("visibilitychange", hidden);
+  };
 };
 
 let drawing = 0;

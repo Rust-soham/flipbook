@@ -33,8 +33,9 @@ export const useVideoExport = (session: Session) => {
     const stop = new AbortController();
     const cancel = () => stop.abort();
     setVideo({ is: "making", progress: 0, cancel });
-    await session.settle();
     try {
+      await session.settle();
+      list = await session.complete(list);
       const take = session.doc.takes?.[id];
       const blob = await makeVideo({
         reel: reel(list, boxesOf(list)),

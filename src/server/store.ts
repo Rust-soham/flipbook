@@ -10,6 +10,15 @@ import { random } from "../domain/shapes.ts";
 
 const SAVE_AFTER = 300;
 
+const joined = (before: string, list: Buffer[], after: string) => {
+  const comma = Buffer.from(",");
+  return Buffer.concat([
+    Buffer.from(before),
+    ...list.flatMap((b, i) => (i ? [comma, b] : [b])),
+    Buffer.from(after),
+  ]);
+};
+
 /** Holds the board in memory, and keeps the file up to date. */
 export class Store {
   /** The JSON file. */
@@ -38,19 +47,33 @@ export class Store {
   get version() {
     return this.#version;
   }
-  /** The board as JSON. */
-  json() {
+  /**
+   * The board as JSON.
+   *
+   * @param full Which steps to include in full. The others come without their elements, and are listed in `bare`.
+   */
+  json(full?: (step: Step) => boolean) {
     const { steps, ...rest } = this.#board,
-      parts: Buffer[] = [Buffer.from(`${JSON.stringify(rest).slice(0, -1)},"steps":[`)],
-      comma = Buffer.from(",");
-    steps.forEach((s, i) => {
-      let text = this.#written.get(s);
-      if (!text) this.#written.set(s, (text = Buffer.from(JSON.stringify(s))));
-      if (i) parts.push(comma);
-      parts.push(text);
-    });
-    parts.push(Buffer.from("]}"));
-    return Buffer.concat(parts);
+      bare = full && new Set(steps.filter((s) => !full(s)).map((s) => s.id)),
+      top = bare ? { ...rest, bare: [...bare] } : rest,
+      list = steps.map((s) =>
+        bare?.has(s.id) ? Buffer.from(JSON.stringify({ ...s, elements: [] })) : this.#text(s),
+      );
+    return joined(`${JSON.stringify(top).slice(0, -1)},"steps":[`, list, "]}");
+  }
+  /** These steps as a JSON list, without the ones that are gone. */
+  stepsJson(ids: Set<string>) {
+    const list = this.#board.steps.filter((s) => ids.has(s.id));
+    return joined(
+      "[",
+      list.map((s) => this.#text(s)),
+      "]",
+    );
+  }
+  #text(s: Step) {
+    let text = this.#written.get(s);
+    if (!text) this.#written.set(s, (text = Buffer.from(JSON.stringify(s))));
+    return text;
   }
   /** Make this the board. It is written a moment later, together with whatever else changes by then. */
   keep(board: Board) {
